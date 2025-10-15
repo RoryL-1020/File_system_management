@@ -7,17 +7,17 @@ import org.junit.jupiter.api.AfterEach;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.io.InputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConsoleViewTest {
     private ConsoleView consoleView;
     private final ByteArrayOutputStream outContent = new ByteArrayOutputStream();
     private final PrintStream originalOut = System.out;
-    private final java.io.InputStream originalIn = System.in;
+    private final InputStream originalIn = System.in;
 
     @BeforeEach
     void setUp() {
-        consoleView = new ConsoleView();
         System.setOut(new PrintStream(outContent));
     }
 
@@ -29,12 +29,14 @@ class ConsoleViewTest {
 
     @Test
     void testShowMessage() {
+        consoleView = new ConsoleView();
         consoleView.showMessage("Test message");
         assertTrue(outContent.toString().contains("[INFO] Test message"));
     }
 
     @Test
     void testShowError() {
+        consoleView = new ConsoleView();
         consoleView.showError("Test error");
         assertTrue(outContent.toString().contains("[ERROR] Test error"));
     }
@@ -67,6 +69,7 @@ class ConsoleViewTest {
 
     @Test
     void testGuestUserFunctionality() {
+        consoleView = new ConsoleView();
         User guestUser = new User();
         guestUser.setFullName("Guest User");
         
@@ -77,6 +80,7 @@ class ConsoleViewTest {
 
     @Test
     void testRegularUserFunctionality() {
+        consoleView = new ConsoleView();
         User regularUser = new User("U001", "testuser", "test@example.com", "Test User");
         regularUser.setUserType(User.UserType.REGULAR);
         
