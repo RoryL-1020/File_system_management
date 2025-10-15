@@ -13,6 +13,7 @@ class ConsoleViewTest {
     private ConsoleView consoleView;
     private final ByteArrayOutputStream outContent = new ByteArrayOutputStream();
     private final PrintStream originalOut = System.out;
+    private final java.io.InputStream originalIn = System.in;
 
     @BeforeEach
     void setUp() {
@@ -23,6 +24,7 @@ class ConsoleViewTest {
     @AfterEach
     void restoreStreams() {
         System.setOut(originalOut);
+        System.setIn(originalIn);
     }
 
     @Test
@@ -41,6 +43,7 @@ class ConsoleViewTest {
     void testShowLoginView() {
         String input = "\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
+        consoleView = new ConsoleView();
         
         consoleView.showLoginView();
         String output = outContent.toString();
@@ -53,6 +56,7 @@ class ConsoleViewTest {
     void testShowRegistrationView() {
         String input = "\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
+        consoleView = new ConsoleView();
         
         consoleView.showRegistrationView();
         String output = outContent.toString();
