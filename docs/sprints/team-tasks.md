@@ -2,16 +2,16 @@
 
 ## 团队成员与Sprint 1任务
 
-### 1. Product Owner (zfan0830) - ✅ 已完成
+### 1. Product Owner (zfan0830) -  已完成
 **Sprint 1任务**: 基础UI框架 + 访客功能 (US-003)
 
 **已完成内容**:
-- ✅ ConsoleView实现（控制台UI）
-- ✅ 主菜单导航系统
-- ✅ 访客浏览功能
-- ✅ 用户状态显示
-- ✅ 视图切换逻辑
-- ✅ 单元测试（ConsoleViewTest）
+-  ConsoleView实现（控制台UI）
+-  主菜单导航系统
+-  访客浏览功能
+-  用户状态显示
+-  视图切换逻辑
+-  单元测试（ConsoleViewTest）
 
 **文件已创建**:
 - `src/main/java/com/vsas/view/ConsoleView.java`
@@ -20,7 +20,7 @@
 
 ---
 
-### 2. Scrum Master - 🔄 待完成
+### 2. Scrum Master -  待完成
 **Sprint 1任务**: 用户注册功能 (US-001)
 
 **需要完成**:
@@ -53,7 +53,7 @@
 
 ---
 
-### 3. Developer - 🔄 待完成
+### 3. Developer -  待完成
 **Sprint 1任务**: 用户登录功能 (US-002) + 数据库设置 + CI/CD
 
 **需要完成**:

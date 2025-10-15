@@ -19,7 +19,7 @@ Virtual Scroll Access System (VSAS) is a digital repository system that allows u
 - **Total Sprints**: 3 (+ Sprint 0 for setup)
 
 ### Technology Stack
-- **Language**: Java
+- **Language**: Java 11+
 - **Build Tool**: Gradle
 - **CI/CD**: Jenkins
 - **Testing**: JUnit
@@ -51,10 +51,18 @@ VSAS/
 ```
 
 ### Getting Started
+**Prerequisites**: Java 11 or higher
+
 1. Clone the repository
-2. Run `./gradlew build` to build the project
-3. Run `./gradlew test` to run tests
-4. Run `./gradlew run` to start the application
+2. Build the project:
+   - Linux/Mac: `./gradlew build`
+   - Windows PowerShell: `.\gradlew.bat build`
+3. Run tests:
+   - Linux/Mac: `./gradlew test`
+   - Windows PowerShell: `.\gradlew.bat test`
+4. Start the application:
+   - Linux/Mac: `./gradlew run`
+   - Windows PowerShell: `.\gradlew.bat run`
 
 ### Sprint Schedule
 - **Sprint 0**: Week 9 - Project Setup
