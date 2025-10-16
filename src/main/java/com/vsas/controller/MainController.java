@@ -1,27 +1,47 @@
 package com.vsas.controller;
 
+import com.vsas.model.User;
+import com.vsas.repository.InMemoryUserRepository;
+import com.vsas.repository.UserRepository;
+import com.vsas.service.UserService;
+import com.vsas.view.ConsoleView;
 import com.vsas.view.MainView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Scanner;
+import java.util.UUID;
+
 public class MainController {
     private static final Logger logger = LoggerFactory.getLogger(MainController.class);
     private MainView mainView;
+    private UserService userService;
+    private final Scanner scanner = new Scanner(System.in);
 
     public MainController() {
-       this.mainView = new ConsoleView();
-       logger.info("Maincontroller initialized with Consoleview");
+        this.mainView = new ConsoleView();
+
+        // init UserService
+        UserRepository repo = new InMemoryUserRepository();
+        this.userService = new UserService(repo);
+
+        logger.info("MainController initialized successfully.");
     }
 
     public void start() {
         logger.info("MainController starting...");
-        
-        // TODO: Implement main application logic
         System.out.println("Welcome to Virtual Scroll Access System (VSAS)");
-        System.out.println("This is a placeholder. Team members should implement the actual logic.");
-        
-        // Placeholder for main menu
-        mainView.display();
+
+        boolean running = true;
+        while (running) {
+            showMainMenu();
+            System.out.print("Enter your choice: ");
+            String choice = scanner.nextLine().trim();
+            running = handleMenuChoice(choice);
+        }
+
+        System.out.println("Thank you for using VSAS. Goodbye!");
+        logger.info("MainController stopped.");
     }
 
     private void showMainMenu() {
@@ -31,7 +51,62 @@ public class MainController {
         System.out.println("3. Browse as Guest");
         System.out.println("4. Exit");
         System.out.println("=====================");
-        
-        // TODO: Implement menu handling
+    }
+
+    // Implement menu handling
+    private boolean handleMenuChoice(String choice) {
+        switch (choice) {
+            case "1" -> handleLogin();
+            case "2" -> handleRegister();
+            case "3" -> handleGuest();
+            case "4" -> {
+                return false;
+            }
+            default -> System.out.println("Invalid choice. Please try again.");
+        }
+        return true;
+    }
+
+    private void handleLogin() {
+        System.out.println("\n=== Login ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        System.out.print("Password: ");
+        String password = scanner.nextLine().trim();
+
+        try {
+            User user = userService.login(username, password);
+            mainView.showMessage("Login successful! Welcome, " + user.getFullName());
+        } catch (Exception e) {
+            mainView.showError("Login failed: " + e.getMessage());
+        }
+    }
+
+    private void handleRegister() {
+        System.out.println("\n=== Register ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        System.out.print("Password: ");
+        String password = scanner.nextLine().trim();
+        System.out.print("Email: ");
+        String email = scanner.nextLine().trim();
+        System.out.print("Phone: ");
+        String phone = scanner.nextLine().trim();
+        System.out.print("Full name: ");
+        String fullName = scanner.nextLine().trim();
+
+        try {
+            User newUser = userService.register(username, password, email, phone, fullName, UUID.randomUUID().toString());
+            mainView.showMessage("Registered successfully! Welcome, " + newUser.getFullName());
+        } catch (Exception e) {
+            mainView.showError("Registration failed: " + e.getMessage());
+        }
+    }
+
+    private void handleGuest() {
+        System.out.println("\n=== Browse as Guest ===");
+        User guest = new User();
+        guest.setFullName("Guest User");
+        mainView.showMessage("You are now browsing as Guest. Limited access mode.");
     }
 }
