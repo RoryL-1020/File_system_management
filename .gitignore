@@ -55,3 +55,5 @@ downloads/
 # Sensitive information
 config.properties
 secrets.properties
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
