@@ -15,9 +15,12 @@ public class UserService {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
     private UserRepository userRepository;
 
-    public UserService() {
-        this.userRepository = userRepository
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
+
+
+
 
     /**
      * Register a new user
