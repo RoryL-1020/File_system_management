@@ -16,7 +16,7 @@ public class UserService {
     private UserRepository userRepository;
 
     public UserService() {
-        // TODO: Initialize repository (to be implemented by Developer)
+        this.userRepository = userRepository
     }
 
     /**
@@ -26,14 +26,29 @@ public class UserService {
     public User register(String username, String password, String email, 
                         String phoneNumber, String fullName, String userId) {
         logger.info("Registration method called for username: {}", username);
-        
-        // TODO: Implement registration logic
-        // 1. Validate input data
-        // 2. Check if username/userId already exists
-        // 3. Hash password using PasswordUtils
-        // 4. Create new User object
-        // 5. Save to repository
-        // 6. Return created user
+
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Username and password cannot be empty.");
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalStateException("Username already exists.");
+        }
+        if (userRepository.existsByUserId(userId)) {
+            throw new IllegalStateException("User ID already exists.");
+        }
+        if (!PasswordUtils.isPasswordStrong(password)) {
+            throw new IllegalArgumentException("Password is too weak.");
+        }
+
+        String hash = PasswordUtils.hashPassword(password);
+        User user = new User(userId == null ? UUID.randomUUID().toString() : userId,
+                username, email, fullName);
+        user.setPhoneNumber(phoneNumber);
+        user.setPasswordHash(hash);
+
+        User saved = userRepository.save(user);
+        logger.info("User {} registered successfully", username);
+        return saved;
         
         throw new UnsupportedOperationException("Registration not yet implemented - Scrum Master task");
     }
@@ -44,12 +59,19 @@ public class UserService {
      */
     public User login(String username, String password) {
         logger.info("Login attempt for username: {}", username);
-        
-        // TODO: Implement login logic
-        // 1. Find user by username
-        // 2. Verify password using PasswordUtils
-        // 3. Create session
-        // 4. Return user object
+
+        Optional<User> optionalUser = userRepository.findByUsername(username);
+        if (optionalUser.isEmpty()) {
+            throw new IllegalArgumentException("User not found.");
+        }
+
+        User user = optionalUser.get();
+        if (!PasswordUtils.verifyPassword(password, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Invalid credentials.");
+        }
+
+        logger.info("User {} logged in successfully.", username);
+        return user;
         
         throw new UnsupportedOperationException("Login not yet implemented - Developer task");
     }

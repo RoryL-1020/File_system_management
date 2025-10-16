@@ -9,7 +9,8 @@ public class MainController {
     private MainView mainView;
 
     public MainController() {
-        // TODO: Initialize view (to be implemented by team)
+       this.mainView = new ConsoleView();
+       logger.info("Maincontroller initialized with Consoleview");
     }
 
     public void start() {
@@ -20,7 +21,7 @@ public class MainController {
         System.out.println("This is a placeholder. Team members should implement the actual logic.");
         
         // Placeholder for main menu
-        showMainMenu();
+        mainView.display();
     }
 
     private void showMainMenu() {
