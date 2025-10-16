@@ -36,6 +36,13 @@ public class MainController {
         while (running) {
             showMainMenu();
             System.out.print("Enter your choice: ");
+            
+            // Check if input is available
+            if (!scanner.hasNextLine()) {
+                System.out.println("No input available. Exiting...");
+                break;
+            }
+            
             String choice = scanner.nextLine().trim();
             running = handleMenuChoice(choice);
         }

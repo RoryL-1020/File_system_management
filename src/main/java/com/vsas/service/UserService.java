@@ -6,6 +6,8 @@ import com.vsas.utils.PasswordUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Service class for user management operations
@@ -52,8 +54,6 @@ public class UserService {
         User saved = userRepository.save(user);
         logger.info("User {} registered successfully", username);
         return saved;
-        
-        throw new UnsupportedOperationException("Registration not yet implemented - Scrum Master task");
     }
 
     /**
@@ -75,8 +75,6 @@ public class UserService {
 
         logger.info("User {} logged in successfully.", username);
         return user;
-        
-        throw new UnsupportedOperationException("Login not yet implemented - Developer task");
     }
 
     /**

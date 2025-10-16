@@ -8,8 +8,8 @@ group = 'com.vsas'
 version = '1.0-SNAPSHOT'
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 repositories {
@@ -18,11 +18,11 @@ repositories {
 
 dependencies {
     // JUnit 5 for testing
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.1'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.1'
     
     // Mockito for mocking
-    testImplementation 'org.mockito:mockito-core:5.5.0'
+    testImplementation 'org.mockito:mockito-core:5.7.0'
     
     // BCrypt for password encryption
     implementation 'at.favre.lib:bcrypt:0.10.2'
@@ -31,8 +31,8 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.10.1'
     
     // Logging
-    implementation 'org.slf4j:slf4j-api:2.0.9'
-    implementation 'ch.qos.logback:logback-classic:1.4.11'
+    implementation 'org.slf4j:slf4j-api:2.0.12'
+    implementation 'ch.qos.logback:logback-classic:1.4.14'
 }
 
 application {
@@ -44,8 +44,17 @@ test {
     finalizedBy jacocoTestReport
 }
 
+run {
+    standardInput = System.in
+    
+    // For Windows compatibility with Gradle
+    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
+        systemProperty 'file.encoding', 'UTF-8'
+    }
+}
+
 jacoco {
-    toolVersion = "0.8.10"
+    toolVersion = "0.8.11"
 }
 
 jacocoTestReport {
@@ -87,4 +96,17 @@ jar {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    
+    // Exclude signature files to avoid security exceptions
+    exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA'
+}
+
+// Custom task for interactive running
+task runInteractive(type: JavaExec) {
+    group = 'application'
+    description = 'Run the application with proper console input'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.vsas.Main'
+    standardInput = System.in
+    systemProperty 'file.encoding', 'UTF-8'
 }
