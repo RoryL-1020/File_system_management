@@ -3,12 +3,9 @@
 ## SOFT2412/COMP9412 Assignment 2 - Team T29-07
 
 ### Team Members & Roles
-
-| Name | UniKey | Role | GitHub |
-|------|--------|------|--------|
-| [Student 1] | zfan0830 | Product Owner | @zfan0830 |
-| [Student 2] | [UniKey] | Scrum Master | @[username] |
-| [Student 3] | [UniKey] | Developer | @[username] |
+: Kaffa, Product Owner
+: Rory, Scrum Master
+:Leon, Developer
 
 ### Project Description
 Virtual Scroll Access System (VSAS) is a digital repository system that allows users to access, upload, and download digital scrolls (binary files). The system includes user management, scroll management, and search capabilities.
