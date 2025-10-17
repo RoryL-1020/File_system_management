@@ -51,7 +51,7 @@ VSAS/
 ```
 
 ### Getting Started
-**Prerequisites**: Java 11 or higher
+**Prerequisites**: Java 21
 
 1. Clone the repository
 2. Build the project:
