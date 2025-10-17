@@ -35,7 +35,7 @@ public class ConsoleView implements MainView {
     @Override
     public void showLoginView() {
         System.out.println("\n=== Login ===");
-        System.out.println(" Developer DO ");
+        System.out.println("(Login functionality to be implemented by Developer)");
         System.out.println("Press Enter to return...");
         scanner.nextLine();
     }
@@ -43,7 +43,7 @@ public class ConsoleView implements MainView {
     @Override
     public void showRegistrationView() {
         System.out.println("\n=== Registration ===");
-        System.out.println("Scrum Master DO ");
+        System.out.println("(Registration functionality to be implemented by Scrum Master)");
         System.out.println("Press Enter to return...");
         scanner.nextLine();
     }
