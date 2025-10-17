@@ -2,6 +2,7 @@ package com.vsas.controller;
 
 import com.vsas.model.User;
 import com.vsas.service.UserService;
+import com.vsas.view.ConsoleView;
 import com.vsas.view.MainView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -133,7 +134,7 @@ class MainControllerTest {
 
     @Test
     void testHandleGuest() {
-        // Arrange
+        // Arrange - guest option then exit immediately
         String input = "3\n4\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         

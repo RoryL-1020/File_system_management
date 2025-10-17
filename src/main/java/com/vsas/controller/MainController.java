@@ -114,6 +114,14 @@ public class MainController {
         System.out.println("\n=== Browse as Guest ===");
         User guest = new User();
         guest.setFullName("Guest User");
+        ((ConsoleView) mainView).setCurrentUser(guest);
         mainView.showMessage("You are now browsing as Guest. Limited access mode.");
+        // Start the ConsoleView display loop
+        try {
+            mainView.display();
+        } catch (Exception e) {
+            // Handle any exceptions during display (e.g., in test environment)
+            logger.warn("Display loop ended: {}", e.getMessage());
+        }
     }
 }
