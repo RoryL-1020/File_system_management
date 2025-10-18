@@ -4,8 +4,10 @@ import com.vsas.model.User;
 import com.vsas.repository.InMemoryUserRepository;
 import com.vsas.repository.UserRepository;
 import com.vsas.service.UserService;
+import com.vsas.utils.InputUtils;
 import com.vsas.view.ConsoleView;
 import com.vsas.view.MainView;
+import com.vsas.utils.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -78,8 +80,7 @@ public class MainController {
         System.out.println("\n=== Login ===");
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
-        System.out.print("Password: ");
-        String password = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
 
         try {
             User user = userService.login(username, password);
@@ -89,26 +90,77 @@ public class MainController {
         }
     }
 
-    private void handleRegister() {
-        System.out.println("\n=== Register ===");
-        System.out.print("Username: ");
-        String username = scanner.nextLine().trim();
-        System.out.print("Password: ");
-        String password = scanner.nextLine().trim();
-        System.out.print("Email: ");
-        String email = scanner.nextLine().trim();
-        System.out.print("Phone: ");
-        String phone = scanner.nextLine().trim();
-        System.out.print("Full name: ");
-        String fullName = scanner.nextLine().trim();
+//    private void handleRegister() {
+//        System.out.println("\n=== Register ===");
+//        System.out.print("Username: ");
+//        String username = scanner.nextLine().trim();
+//        String password = InputUtils.readPassword(scanner, "Password: ");
+//        System.out.print("Email: ");
+//        String email = scanner.nextLine().trim();
+//        if (!ValidationUtils.isValidEmail(email)) { mainView.showError("Invalid email, e.g. name@example.com"); return; }
+//        System.out.print("Phone: ");
+//        String phone = scanner.nextLine().trim();
+//        if (!ValidationUtils.isValidPhone(phone)) { mainView.showError("Invalid phone: optional '+' + digits, length 7-15"); return; }
+//        System.out.print("Full name: ");
+//        String fullName = scanner.nextLine().trim();
+//
+//        try {
+//            User newUser = userService.register(username, password, email, phone, fullName, UUID.randomUUID().toString());
+//            mainView.showMessage("Registered successfully! Welcome, " + newUser.getFullName());
+//        } catch (Exception e) {
+//            mainView.showError("Registration failed: " + e.getMessage());
+//        }
+//    }
+private void handleRegister() {
+    System.out.println("\n=== Register ===");
 
-        try {
-            User newUser = userService.register(username, password, email, phone, fullName, UUID.randomUUID().toString());
-            mainView.showMessage("Registered successfully! Welcome, " + newUser.getFullName());
-        } catch (Exception e) {
-            mainView.showError("Registration failed: " + e.getMessage());
-        }
+    //username
+    String username;
+    while (true) {
+        System.out.print("Username: ");
+        username = scanner.nextLine().trim();
+        if (!username.isEmpty()) break;
+        mainView.showError("Username cannot be empty.");
     }
+
+    // password
+    String password;
+    while (true) {
+        password = InputUtils.readPassword(scanner, "Password: ");
+        if (!password.isBlank()) break;
+        mainView.showError("Password cannot be empty.");
+    }
+
+    // email
+    String email;
+    while (true) {
+        System.out.print("Email: ");
+        email = scanner.nextLine().trim();
+        if (ValidationUtils.isValidEmail(email)) break;
+        mainView.showError("Invalid email. Example: name@example.com");
+    }
+
+    //phone
+    String phone;
+    while (true) {
+        System.out.print("Phone: ");
+        phone = scanner.nextLine().trim();
+        if (ValidationUtils.isValidPhone(phone)) break;
+        mainView.showError("Invalid phone.");
+    }
+
+    // full name
+    System.out.print("Full name: ");
+    String fullName = scanner.nextLine().trim();
+
+    try {
+        User newUser = userService.register(username, password, email, phone, fullName, UUID.randomUUID().toString());
+        mainView.showMessage("Registered successfully!" + (newUser.getFullName() == null ? newUser.getUsername() : newUser.getFullName()));
+    } catch (Exception e) {
+        mainView.showError("Registration failed: " + e.getMessage());
+    }
+}
+
 
     private void handleGuest() {
         System.out.println("\n=== Browse as Guest ===");
