@@ -8,8 +8,10 @@ import com.vsas.repository.ScrollRepository;
 import com.vsas.repository.UserRepository;
 import com.vsas.service.ScrollService;
 import com.vsas.service.UserService;
+import com.vsas.utils.InputUtils;
 import com.vsas.view.ConsoleView;
 import com.vsas.view.MainView;
+import com.vsas.utils.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -136,8 +138,7 @@ public class MainController {
         System.out.println("\n=== Login ===");
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
-        System.out.print("Password: ");
-        String password = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
 
         try {
             // 调用service验证用户名密码
@@ -152,35 +153,60 @@ public class MainController {
         }
     }
 
-    // 处理注册 - 让新用户注册账号
     private void handleRegister() {
         System.out.println("\n=== Register ===");
-        System.out.print("Username: ");
-        String username = scanner.nextLine().trim();
-        System.out.print("Password: ");
-        String password = scanner.nextLine().trim();
-        System.out.print("Email: ");
-        String email = scanner.nextLine().trim();
-        System.out.print("Phone: ");
-        String phone = scanner.nextLine().trim();
+
+        // username
+        String username;
+        while (true) {
+            System.out.print("Username: ");
+            username = scanner.nextLine().trim();
+            if (!username.isEmpty()) break;
+            consoleView.showError("Username cannot be empty.");
+        }
+
+        // password with anonymization
+        String password;
+        while (true) {
+            password = InputUtils.readPassword(scanner, "Password: ");
+            if (!password.isBlank()) break;
+            consoleView.showError("Password cannot be empty.");
+        }
+
+        // email
+        String email;
+        while (true) {
+            System.out.print("Email: ");
+            email = scanner.nextLine().trim();
+            if (ValidationUtils.isValidEmail(email)) break;
+            consoleView.showError("Invalid email. Example: name@example.com");
+        }
+
+        // phone
+        String phone;
+        while (true) {
+            System.out.print("Phone: ");
+            phone = scanner.nextLine().trim();
+            if (ValidationUtils.isValidPhone(phone)) break;
+            consoleView.showError("Invalid phone.");
+        }
+
+        // full name
         System.out.print("Full name: ");
         String fullName = scanner.nextLine().trim();
 
         try {
-            // 调用service注册新用户，自动生成UUID
             User newUser = userService.register(username, password, email, phone, fullName, UUID.randomUUID().toString());
-            consoleView.setCurrentUser(newUser);  // 注册成功后直接登录
-            consoleView.showMessage("Registered successfully! Welcome, " + newUser.getFullName());
+            consoleView.setCurrentUser(newUser);
+            consoleView.showMessage("Registered successfully! Welcome, " + (newUser.getFullName() == null ? newUser.getUsername() : newUser.getFullName()));
             
-            // 进入主应用界面
             consoleView.display();
         } catch (Exception e) {
-            // 可能是密码太弱，或者用户名重复
             consoleView.showError("Registration failed: " + e.getMessage());
         }
     }
 
-    // 访客模式 - 可以看但不能操作
+
     private void handleGuest() {
         System.out.println("\n=== Browse as Guest ===");
         User guest = new User();  // 创建一个临时的guest用户
