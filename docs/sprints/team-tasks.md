@@ -1,87 +1,140 @@
 # 3人团队任务分配说明
 
-## 团队成员与Sprint 1任务
-
-### 1. Product Owner (zfan0830) -  已完成
-**Sprint 1任务**: 基础UI框架 + 访客功能 (US-003)
-
-**已完成内容**:
--  ConsoleView实现（控制台UI）
--  主菜单导航系统
--  访客浏览功能
--  用户状态显示
--  视图切换逻辑
--  单元测试（ConsoleViewTest）
-
-**文件已创建**:
-- `src/main/java/com/vsas/view/ConsoleView.java`
-- `src/test/java/com/vsas/view/ConsoleViewTest.java`
-- 更新了 `MainController.java`
+## 团队成员
+- **Kaffa**: Product Owner
+- **Rory**: Scrum Master  
+- **Leon**: Developer
 
 ---
 
-### 2. Scrum Master -  待完成
-**Sprint 1任务**: 用户注册功能 (US-001)
+## Sprint 1 - 已完成 ✅
+
+### 完成的User Stories
+- ✅ **US-001**: 用户注册功能
+- ✅ **US-002**: 用户登录功能
+- ✅ **US-003**: 访客访问功能
+- ✅ **基础UI框架**: ConsoleView实现
+
+### 测试结果
+- **总测试数**: 92个
+- **通过率**: 100%
+- **代码覆盖率**: 96% (超过75%要求)
+
+### 已创建的核心文件
+- `src/main/java/com/vsas/Main.java`
+- `src/main/java/com/vsas/model/User.java`
+- `src/main/java/com/vsas/model/Scroll.java`
+- `src/main/java/com/vsas/service/UserService.java`
+- `src/main/java/com/vsas/repository/UserRepository.java`
+- `src/main/java/com/vsas/repository/InMemoryUserRepository.java`
+- `src/main/java/com/vsas/utils/PasswordUtils.java`
+- `src/main/java/com/vsas/view/ConsoleView.java`
+- `src/main/java/com/vsas/controller/MainController.java`
+- 完整的测试套件（10个测试类）
+
+---
+
+## Sprint 2 - 当前任务分配（已调整）
+
+### 1. Kaffa (Product Owner) - 编辑和删除滚动条
+**Sprint 2任务**: US-006 编辑 + US-007 删除滚动条 (5 Story Points)
 
 **需要完成**:
-1. **实现注册功能**
-   - 编辑 `src/main/java/com/vsas/service/UserService.java` 中的 `register()` 方法
-   - 创建注册表单UI（在ConsoleView中添加具体实现）
-   - 验证用户输入（邮箱格式、手机号、用户名唯一性）
-   - 使用PasswordUtils加密密码
+1. **实现编辑功能 (US-006)**
+   - 在 `ScrollService.java` 中实现 `updateScroll()` 方法
+   - 更新 `ConsoleView` 的编辑相关方法
+   - 实现权限验证（只允许所有者编辑）
+   - 可以更新文件内容和名称
+   - 记录更新时间
 
-2. **创建内存存储实现**（如果Developer还未完成数据库）
-   ```java
-   // 示例：创建 src/main/java/com/vsas/repository/InMemoryUserRepository.java
-   public class InMemoryUserRepository implements UserRepository {
-       private Map<String, User> users = new HashMap<>();
-       // 实现所有接口方法
-   }
-   ```
+2. **实现删除功能 (US-007)**
+   - 在 `ScrollService.java` 中实现 `deleteScroll()` 方法
+   - 创建删除确认UI
+   - 实现权限验证（只允许所有者删除）
+   - 从repository中移除数据
 
 3. **编写测试**
-   - 创建 `src/test/java/com/vsas/service/UserServiceTest.java`
-   - 测试注册的各种场景
+   - 更新 `src/test/java/com/vsas/service/ScrollServiceTest.java`
+   - 测试编辑和删除的各种场景
+   - 测试权限控制
    - 确保代码覆盖率>75%
 
-4. **Scrum Master职责**
-   - 设置Jira/Trello看板
-   - 组织每周2次站会
-   - 帮助团队解决阻碍
+4. **Product Owner职责**
+   - 验收所有Sprint 2功能
+   - 准备Sprint Review演示
+   - 与导师（客户）沟通需求
 
-**分支**: `feature/US-001-user-registration`
+**分支**: `feature/US-006-007-edit-delete-scrolls`
 
 ---
 
-### 3. Developer -  待完成
-**Sprint 1任务**: 用户登录功能 (US-002) + 数据库设置 + CI/CD
+### 2. Leon (Developer) - 上传滚动条 + 密码匿名
+**Sprint 2任务**: US-005 上传滚动条 + 密码输入匿名显示 (6 Story Points)
+
+**需要完成**:
+1. **实现上传功能**
+   - 创建 `src/main/java/com/vsas/repository/ScrollRepository.java` 接口
+   - 实现 `src/main/java/com/vsas/repository/InMemoryScrollRepository.java`
+   - 创建 `src/main/java/com/vsas/service/ScrollService.java`
+   - 在 `ScrollService.java` 中实现 `uploadScroll()` 方法
+   - 更新 `ConsoleView.uploadScroll()` 方法
+
+2. **文件处理**
+   - 实现文件读取
+   - 二进制数据存储
+   - 生成唯一Scroll ID
+   - 设置文件大小限制
+
+3. **权限控制**
+   - 只有登录用户可以上传
+   - Guest用户禁止上传
+
+4. **密码匿名显示功能**
+   - 在用户输入密码时显示为 `*****`
+   - 可以使用 `Console.readPassword()` 或自定义实现
+   - 在注册和登录时都要应用
+
+5. **编写测试**
+   - 创建 `src/test/java/com/vsas/repository/ScrollRepositoryTest.java`
+   - 测试上传的各种场景
+   - 确保代码覆盖率>75%
+
+**分支**: `feature/US-005-upload-scrolls-password-mask`
+
+---
+
+### 3. Rory (Scrum Master) - 查看滚动条 + Sprint 2 Report
+**Sprint 2任务**: US-008 查看滚动条 + Sprint 2报告 (5 Story Points)
 
 **需要完成**:
 
-1. **数据库设置**
-   - 选择数据库（推荐H2内存数据库用于开发）
-   - 实现 `UserRepository` 接口
-   - 创建数据库连接配置
-   - 运行 `src/main/resources/schema.sql`
+1. **实现查看功能 (US-008)**
+   - 在 `ScrollService.java` 中实现 `getAllScrolls()` 方法
+   - 在 `ScrollService.java` 中实现 `getScrollById()` 方法
+   - 更新 `ConsoleView.viewScrolls()` 方法
+   - 显示所有滚动条列表（名称、ID、上传者、日期）
+   - 显示单个滚动条详细信息
+   - Guest用户也可以查看
 
-2. **实现登录功能**
-   - 编辑 `src/main/java/com/vsas/service/UserService.java` 中的 `login()` 方法
-   - 创建登录表单UI
-   - 实现会话管理
-   - 密码验证逻辑
+2. **编写测试**
+   - 更新 `src/test/java/com/vsas/service/ScrollServiceTest.java`
+   - 测试查看的各种场景
+   - 测试Guest用户访问
+   - 确保代码覆盖率>75%
 
-3. **CI/CD设置**
-   - 在本地或云端配置Jenkins
-   - 确保pipeline正常运行
-   - 添加缺失的 `gradle-wrapper.jar`
-   - 测试自动构建和测试
+3. **Sprint 2 Report**
+   - 编写 `docs/sprints/sprint-2-summary.md`
+   - 记录Sprint 2的成就和挑战
+   - 统计测试覆盖率和完成情况
+   - 准备演示材料
 
-4. **编写测试**
-   - 登录功能的单元测试
-   - 数据库操作的集成测试
-   - 代码覆盖率>75%
+4. **Scrum Master职责**
+   - 组织Sprint 2每日站会
+   - 更新看板（Jira/Trello）
+   - 协助解决团队阻碍
+   - 准备Sprint Review
 
-**分支**: `feature/US-002-user-login`
+**分支**: `feature/US-008-view-scrolls`
 
 ---
 
