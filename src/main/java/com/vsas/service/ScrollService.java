@@ -9,11 +9,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.io.*;
+import java.nio.file.*;
 
 // Scroll业务逻辑层 - 处理所有跟scroll相关的操作
 public class ScrollService {
     private static final Logger logger = LoggerFactory.getLogger(ScrollService.class);
     private final ScrollRepository scrollRepository;  // 数据访问层
+    private static final String BASE_DIR = "data/scrolls";
+    private static final long MAX_BYTES = 10L * 1024 * 1024;
     
     // 构造函数 - 依赖注入repository
     public ScrollService(ScrollRepository scrollRepository) {
@@ -23,28 +27,69 @@ public class ScrollService {
     /**
      * Upload a new scroll (Leon's task - placeholder for now)
      */
-    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long fileSize) {
-        logger.info("Upload scroll called for user: {}", uploaderId);
-        
-        // 检查输入 - 名字和用户ID都不能为空
-        if (scrollName == null || scrollName.isBlank()) {
-            throw new IllegalArgumentException("Scroll name cannot be empty");
-        }
-        if (uploaderId == null || uploaderId.isBlank()) {
-            throw new IllegalArgumentException("Uploader ID cannot be empty");
-        }
-        
-        // 生成随机ID - 用UUID确保唯一性
-        String scrollId = UUID.randomUUID().toString();
-        Scroll scroll = new Scroll(scrollId, scrollName, uploaderId, filePath);
-        scroll.setFileSize(fileSize);
-        
-        // 保存到数据库（现在是内存）
-        Scroll saved = scrollRepository.save(scroll);
-        logger.info("Scroll {} uploaded successfully by user {}", scrollId, uploaderId);
-        return saved;
+    //检查文件的工具方法
+
+    private static Path ensureUserDir(String uploaderId) throws IOException{
+        Path dir = Path.of(BASE_DIR, sanitize(uploaderId));
+        Files.createDirectories(dir);
+        return dir;
+    }//ensure an existing valid path
+
+    private  static String sanitize(String s) {
+        return s.replaceAll("[^A-Za-z0-9._-]", "_");
     }
-    
+
+    private static String safeFilename(String originalPath) {
+        String name = Paths.get(originalPath).getFileName().toString();
+        name = sanitize(name);
+        if (name.isBlank()) name = "file";
+        int dot = name.lastIndexOf('.');
+        String base = (dot > 0) ? name.substring(0, dot) : name;
+        String ext = (dot > 0) ? name.substring(dot) : "";
+        return base + "-" + UUID.randomUUID() + ext;
+    }
+
+    private static long copyWithLimit(InputStream in, Path dest, long maxBytes) throws IOException {
+        Files.createDirectories(dest.getParent());
+        try (OutputStream out = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
+            byte[] buf = new byte[8192];
+            long total = 0;
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                total += n;
+                if (total > maxBytes) {
+                    throw new IOException("File is too large (> " + maxBytes + "bytes)");
+                }
+                out.write(buf, 0, n);
+            }
+            return total;
+        }
+    }
+
+
+    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long ignoredFileSize) {
+        logger.info("Upload scroll called for user: {}", uploaderId);
+        if (scrollName == null || scrollName.isBlank()) throw new IllegalArgumentException("Scroll name cannot be empty");
+        if (uploaderId == null || uploaderId.isBlank()) throw new IllegalArgumentException("Uploader ID cannot be empty");
+        if (filePath == null || filePath.isBlank()) throw new IllegalArgumentException("File path cannot be empty");
+
+        try (InputStream in = Files.newInputStream(Path.of(filePath))) {
+            Path userDir = ensureUserDir(uploaderId);
+            String storedName = safeFilename(filePath);                 // 原名 + UUID，防覆盖
+            Path dest = userDir.resolve(storedName);
+            long size = copyWithLimit(in, dest, MAX_BYTES);             // 限制最大体积
+
+            String scrollId = UUID.randomUUID().toString();
+            Scroll scroll = new Scroll(scrollId, scrollName, uploaderId, dest.toString());
+            scroll.setFileSize(size);
+            return scrollRepository.save(scroll);
+        } catch (IOException e) {
+            logger.error("Upload failed", e);
+            throw new IllegalStateException("Upload failed: " + e.getMessage(), e);
+        }
+    }
+
+
     // 获取所有scrolls - Rory会用这个来显示列表
     public List<Scroll> getAllScrolls() {
         logger.info("Get all scrolls called");
