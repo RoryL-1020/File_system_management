@@ -151,27 +151,192 @@ public class ConsoleView implements MainView {
         showMessage("You are now browsing as a guest. You can view scrolls but cannot upload or download.");
     }
 
-    private void viewScrollsAsGuest() {
-        System.out.println("\n=== View Scrolls (Guest Mode) ===");
-        System.out.println("Scroll listing will be implemented in Sprint 2.");
-        System.out.println("As a guest, you can only preview scrolls.");
+    // ========== Guest: View Scrolls ==========
+private void viewScrollsAsGuest() {
+    System.out.println("\n=== View Scrolls (Guest Mode) ===");
+
+    if (scrollService == null) {
+        showError("Scroll service not available.");
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
+        return;
     }
 
-    private void viewScrolls() {
-        System.out.println("\n=== View Scrolls ===");
-        System.out.println("Full scroll functionality will be implemented in Sprint 2.");
-        System.out.println("Press Enter to return...");
+    List<Scroll> scrolls = scrollService.getAllScrolls();
+
+    if (scrolls.isEmpty()) {
+        System.out.println("No scrolls available. Please check back later.");
+        System.out.println("\nPress Enter to return...");
         scanner.nextLine();
+        return;
     }
 
-    private void uploadScroll() {
-        System.out.println("\n=== Upload Scroll ===");
-        System.out.println("Upload functionality will be implemented in Sprint 2.");
-        System.out.println("Press Enter to return...");
-        scanner.nextLine();
+    printScrollTableHeader();
+    int i = 1;
+    for (Scroll s : scrolls) {
+        System.out.printf("%-3d %-36s %-24s %-10s %-19s %-12s%n",
+                i++,
+                nz(s.getScrollId()),
+                truncate(nz(s.getScrollName()), 22),
+                humanSize(s.getFileSize()),
+                s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
+                truncate(nz(s.getUploaderId()), 10));
     }
+    printScrollTableFooter();
+
+    System.out.println("\nAs a guest, you can only view the list.");
+    System.out.print("\nPress Enter to return...");
+    scanner.nextLine();
+}
+
+// ========== Logged-in: View Scrolls ==========
+private void viewScrolls() {
+    System.out.println("\n=== View Scrolls ===");
+
+    if (scrollService == null) {
+        showError("Scroll service not available.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    // 登录/访客检查
+    if (currentUser == null) {
+        showError("Please login first.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    List<Scroll> scrolls = scrollService.getAllScrolls();
+    if (scrolls.isEmpty()) {
+        System.out.println("No scrolls available yet.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    printScrollTableHeader();
+    int i = 1;
+    for (Scroll s : scrolls) {
+        boolean mine = currentUser.getUserId() != null
+                && currentUser.getUserId().equals(s.getUploaderId());
+        String name = truncate(nz(s.getScrollName()), 20) + (mine ? "  (mine)" : "");
+        System.out.printf("%-3d %-36s %-24s %-10s %-19s %-12s%n",
+                i++,
+                nz(s.getScrollId()),
+                name,
+                humanSize(s.getFileSize()),
+                s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
+                truncate(nz(s.getUploaderId()), 10));
+    }
+    printScrollTableFooter();
+
+    System.out.print("\nPress Enter to return...");
+    scanner.nextLine();
+}
+
+// ========== Upload Scroll ==========
+private void uploadScroll() {
+    System.out.println("\n=== Upload Scroll ===");
+
+    if (scrollService == null) {
+        showError("Scroll service not available.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    // 必须登录（不是访客）
+    if (currentUser == null || currentUser.getUserId() == null) {
+        showError("You must be logged in to upload a scroll.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    // 输入名称（必填）
+    System.out.print("Enter scroll name: ");
+    String name = scanner.nextLine().trim();
+    if (name.isEmpty()) {
+        showError("Scroll name cannot be empty.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    // 输入“文件路径”（这里先作为元数据占位，不做真实IO）
+    System.out.print("Enter file path (metadata only for now): ");
+    String path = scanner.nextLine().trim();
+    if (path.isEmpty()) {
+        path = "/virtual/storage/" + name.replaceAll("\\s+", "_");
+    }
+
+    // 输入文件大小（数字，>=0）
+    Long size = readNonNegativeLong("Enter file size in bytes (e.g. 2048): ");
+    if (size == null) {
+        showError("Invalid file size.");
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+        return;
+    }
+
+    try {
+        scrollService.uploadScroll(name, currentUser.getUserId(), path, size);
+        showMessage("Upload successful!");
+    } catch (IllegalArgumentException ex) {
+        showError("Upload failed: " + ex.getMessage());
+    } catch (Exception ex) {
+        showError("Upload failed: " + ex.getMessage());
+    }
+
+    System.out.println("\nPress Enter to return...");
+    scanner.nextLine();
+}
+
+// ========== Helpers ==========
+private void printScrollTableHeader() {
+    System.out.println("----------------------------------------------------------------------------------------------");
+    System.out.printf("%-3s %-36s %-24s %-10s %-19s %-12s%n",
+            "#", "Scroll ID", "Scroll Name", "Size", "Uploaded Date", "Uploader");
+    System.out.println("----------------------------------------------------------------------------------------------");
+}
+
+private void printScrollTableFooter() {
+    System.out.println("----------------------------------------------------------------------------------------------");
+}
+
+private String truncate(String s, int max) {
+    if (s == null) return "";
+    return s.length() <= max ? s : s.substring(0, Math.max(0, max - 1)) + "…";
+}
+
+private String nz(String s) {
+    return (s == null || s.isEmpty()) ? "N/A" : s;
+}
+
+private String humanSize(long bytes) {
+    if (bytes < 0) return "N/A";
+    if (bytes < 1024) return bytes + " B";
+    double kb = bytes / 1024.0;
+    if (kb < 1024) return String.format("%.1f KB", kb);
+    double mb = kb / 1024.0;
+    if (mb < 1024) return String.format("%.1f MB", mb);
+    double gb = mb / 1024.0;
+    return String.format("%.2f GB", gb);
+}
+
+private Long readNonNegativeLong(String prompt) {
+    System.out.print(prompt);
+    String in = scanner.nextLine().trim();
+    try {
+        long v = Long.parseLong(in);
+        if (v < 0) return null;
+        return v;
+    } catch (NumberFormatException e) {
+        return null;
+    }
+}
 
     // "My Scrolls" 页面 - 显示当前用户上传的所有scrolls
     // 这里可以进行编辑和删除操作
@@ -340,9 +505,32 @@ public class ConsoleView implements MainView {
 
     private void myProfile() {
         System.out.println("\n=== My Profile ===");
-        System.out.println("Profile functionality will be implemented in Sprint 2.");
-        System.out.println("Press Enter to return...");
-        scanner.nextLine();
+    
+        if (currentUser == null) {
+            showError("No user logged in.");
+            System.out.println("Press Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+    
+        System.out.println("Full Name   : " + nz(currentUser.getFullName()));
+        System.out.println("Username    : " + nz(currentUser.getUsername()));
+        System.out.println("Email       : " + nz(currentUser.getEmail()));
+        System.out.println("Phone       : " + nz(currentUser.getPhoneNumber()));
+        System.out.println("User ID     : " + nz(currentUser.getUserId()));
+        System.out.println("User Type   : " + nz(currentUser.getUserType()));
+        System.out.println("-------------------------------------------");
+    
+        System.out.println("1. Edit Profile (Not implemented yet)");
+        System.out.println("2. Return to Main Menu");
+        System.out.print("Select option: ");
+    
+        String choice = scanner.nextLine().trim();
+        if ("1".equals(choice)) {
+            System.out.println("\nProfile editing will be available in Sprint 3.");
+            System.out.println("Press Enter to return...");
+            scanner.nextLine();
+        }
     }
 
     private void logout() {
