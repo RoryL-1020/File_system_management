@@ -113,16 +113,12 @@ class MainControllerTest {
 
     @Test
     void testHandleRegisterFlow() {
-        // Arrange - provide input for register then exit
-        String input = "2\ntestuser\ntestpass\ntest@example.com\n1234567890\nTest User\n4\n";
+        String input = "2\nnewuser\nPassword123!\nuser@example.com\n0412345678\nNew User\n4\n";
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         
         mainController = new MainController();
-        
-        // Act
         mainController.start();
         
-        // Assert - just verify the register prompt appears
         String output = outContent.toString();
         assertTrue(output.contains("=== Register ==="));
         assertTrue(output.contains("Username:"));
@@ -130,6 +126,44 @@ class MainControllerTest {
         assertTrue(output.contains("Email:"));
         assertTrue(output.contains("Phone:"));
         assertTrue(output.contains("Full name:"));
+    }
+
+    @Test
+    void testHandleRegisterWithInvalidEmail() {
+        String input = "2\ntestuser3\nPassword123!\nbademail\nuser@example.com\n0412345678\nTest User\n4\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        mainController = new MainController();
+        mainController.start();
+        
+        String output = outContent.toString();
+        assertTrue(output.contains("=== Register ==="));
+        assertTrue(output.contains("Invalid email"));
+    }
+
+    @Test
+    void testHandleRegisterWithInvalidPhone() {
+        String input = "2\ntestuser4\nPassword123!\nuser@example.com\n123\n0412345678\nTest User\n4\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        mainController = new MainController();
+        mainController.start();
+        
+        String output = outContent.toString();
+        assertTrue(output.contains("=== Register ==="));
+        assertTrue(output.contains("Invalid phone"));
+    }
+
+    @Test
+    void testHandleRegisterWithEmptyUsername() {
+        String input = "2\n\ntestuser5\nPassword123!\nuser@example.com\n0412345678\nTest User\n4\n";
+        System.setIn(new ByteArrayInputStream(input.getBytes()));
+        
+        mainController = new MainController();
+        mainController.start();
+        
+        String output = outContent.toString();
+        assertTrue(output.contains("Username cannot be empty"));
     }
 
     @Test
