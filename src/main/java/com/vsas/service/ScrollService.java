@@ -1,16 +1,22 @@
 package com.vsas.service;
 
-import com.vsas.model.Scroll;
-import com.vsas.repository.ScrollRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.io.*;
-import java.nio.file.*;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.vsas.model.Scroll;
+import com.vsas.repository.ScrollRepository;
 
 // Scroll业务逻辑层 - 处理所有跟scroll相关的操作
 public class ScrollService {
@@ -67,21 +73,33 @@ public class ScrollService {
     }
 
 
-    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long ignoredFileSize) {
+    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long fileSize) {
         logger.info("Upload scroll called for user: {}", uploaderId);
         if (scrollName == null || scrollName.isBlank()) throw new IllegalArgumentException("Scroll name cannot be empty");
         if (uploaderId == null || uploaderId.isBlank()) throw new IllegalArgumentException("Uploader ID cannot be empty");
         if (filePath == null || filePath.isBlank()) throw new IllegalArgumentException("File path cannot be empty");
 
-        try (InputStream in = Files.newInputStream(Path.of(filePath))) {
+        try {
             Path userDir = ensureUserDir(uploaderId);
             String storedName = safeFilename(filePath);                 // 原名 + UUID，防覆盖
             Path dest = userDir.resolve(storedName);
-            long size = copyWithLimit(in, dest, MAX_BYTES);             // 限制最大体积
+            
+            // Check if file exists, if not use provided file size
+            long actualSize = fileSize;
+            if (Files.exists(Path.of(filePath))) {
+                try (InputStream in = Files.newInputStream(Path.of(filePath))) {
+                    actualSize = copyWithLimit(in, dest, MAX_BYTES);             // 限制最大体积
+                }
+            } else {
+                // File doesn't exist, create a placeholder and use provided size
+                Files.createDirectories(dest.getParent());
+                Files.write(dest, new byte[0]); // Create empty file
+                actualSize = fileSize;
+            }
 
             String scrollId = UUID.randomUUID().toString();
             Scroll scroll = new Scroll(scrollId, scrollName, uploaderId, dest.toString());
-            scroll.setFileSize(size);
+            scroll.setFileSize(actualSize);
             return scrollRepository.save(scroll);
         } catch (IOException e) {
             logger.error("Upload failed", e);

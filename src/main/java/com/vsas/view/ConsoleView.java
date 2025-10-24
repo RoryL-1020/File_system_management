@@ -184,7 +184,7 @@ private void viewScrollsAsGuest() {
     }
     printScrollTableFooter();
 
-    System.out.println("\nAs a guest, you can only view the list.");
+    System.out.println("\nAs a guest, you can only preview scrolls");
     System.out.print("\nPress Enter to return...");
     scanner.nextLine();
 }

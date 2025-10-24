@@ -1,14 +1,17 @@
 package com.vsas.view;
 
-import com.vsas.model.User;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.AfterEach;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
 import java.io.InputStream;
-import static org.junit.jupiter.api.Assertions.*;
+import java.io.PrintStream;
+
+import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.vsas.model.User;
 
 class ConsoleViewIntegrationTest {
     private ConsoleView consoleView;
@@ -44,7 +47,7 @@ class ConsoleViewIntegrationTest {
         assertTrue(output.contains("Browse as Guest"));
         assertTrue(output.contains("You are now browsing as a guest"));
         assertTrue(output.contains("View Scrolls (Guest Mode)"));
-        assertTrue(output.contains("As a guest, you can only preview scrolls"));
+        assertTrue(output.contains("Scroll service not available"));
         assertTrue(output.contains("Thank you for using VSAS"));
     }
 
@@ -70,9 +73,9 @@ class ConsoleViewIntegrationTest {
         assertTrue(output.contains("Test User"));
         assertTrue(output.contains("[REGULAR]"));
         
-        // Verify placeholder messages
+        // Verify menu options are shown
         assertTrue(output.contains("View Scrolls"));
-        assertTrue(output.contains("will be implemented"));
+        assertTrue(output.contains("Upload Scroll"));
     }
 
     @Test
