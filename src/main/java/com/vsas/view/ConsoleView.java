@@ -1,12 +1,12 @@
 package com.vsas.view;
 
-import com.vsas.model.Scroll;
-import com.vsas.model.User;
-import com.vsas.service.ScrollService;
-
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Scanner;
+
+import com.vsas.model.Scroll;
+import com.vsas.model.User;
+import com.vsas.service.ScrollService;
 
 // ConsoleView - 控制台UI实现类
 // 负责所有的用户交互界面，包括菜单、输入、显示等
@@ -518,7 +518,7 @@ private Long readNonNegativeLong(String prompt) {
         System.out.println("Email       : " + nz(currentUser.getEmail()));
         System.out.println("Phone       : " + nz(currentUser.getPhoneNumber()));
         System.out.println("User ID     : " + nz(currentUser.getUserId()));
-        System.out.println("User Type   : " + nz(currentUser.getUserType()));
+        System.out.println("User Type   : " + nz(String.valueOf(currentUser.getUserType())));
         System.out.println("-------------------------------------------");
     
         System.out.println("1. Edit Profile (Not implemented yet)");
