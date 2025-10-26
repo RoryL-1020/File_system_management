@@ -4,9 +4,13 @@ import com.vsas.model.Scroll;
 import com.vsas.repository.ScrollRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -245,22 +249,22 @@ class ScrollServiceTest {
     // ============================================
     
     @Test
-    void testUploadScrollSuccess() {
+    void testUploadScrollSuccess(@TempDir Path tempDir) throws IOException {
         // Arrange
         String scrollName = "New Scroll";
-        String filePath = "/path/to/file";
-        long fileSize = 2048;
+        Path testFile = tempDir.resolve("test-file.txt");
+        Files.writeString(testFile, "Test content for scroll upload");
         
         when(scrollRepository.save(any(Scroll.class))).thenAnswer(invocation -> invocation.getArgument(0));
         
         // Act
-        Scroll result = scrollService.uploadScroll(scrollName, TEST_USER_ID, filePath, fileSize);
+        Scroll result = scrollService.uploadScroll(scrollName, TEST_USER_ID, testFile.toString(), 0L);
         
         // Assert
         assertNotNull(result);
         assertEquals(scrollName, result.getScrollName());
         assertEquals(TEST_USER_ID, result.getUploaderId());
-        assertEquals(fileSize, result.getFileSize());
+        assertTrue(result.getFileSize() > 0);
         verify(scrollRepository).save(any(Scroll.class));
     }
     
@@ -313,6 +317,193 @@ class ScrollServiceTest {
         assertEquals(1, result.size());
         assertEquals(TEST_USER_ID, result.get(0).getUploaderId());
         verify(scrollRepository).findByUploaderId(TEST_USER_ID);
+    }
+    
+    @Test
+    void testUploadScrollWithNullName() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll(null, TEST_USER_ID, "/path", 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithBlankName() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("   ", TEST_USER_ID, "/path", 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithNullUploaderId() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("Name", null, "/path", 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithEmptyUploaderId() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("Name", "", "/path", 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithNullFilePath() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("Name", TEST_USER_ID, null, 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithEmptyFilePath() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("Name", TEST_USER_ID, "", 100);
+        });
+    }
+    
+    @Test
+    void testUploadScrollWithNonExistentFile() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.uploadScroll("Name", TEST_USER_ID, "/nonexistent/file", 100);
+        });
+    }
+    
+    @Test
+    void testPreviewScroll(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("preview-test.txt");
+        Files.writeString(testFile, "Line 1\nLine 2\nLine 3\n");
+        
+        Scroll previewScroll = new Scroll("scroll-preview", "Preview Scroll", TEST_USER_ID, testFile.toString());
+        previewScroll.setFileSize(Files.size(testFile));
+        
+        when(scrollRepository.findById("scroll-preview")).thenReturn(Optional.of(previewScroll));
+        
+        // Act
+        String preview = scrollService.previewScroll("scroll-preview", 10, 1000);
+        
+        // Assert
+        assertNotNull(preview);
+        assertTrue(preview.contains("Preview of Scroll"));
+        assertTrue(preview.contains("Line 1"));
+    }
+    
+    @Test
+    void testPreviewScrollNotFound() {
+        when(scrollRepository.findById("nonexistent")).thenReturn(Optional.empty());
+        
+        assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.previewScroll("nonexistent", 10, 1000);
+        });
+    }
+    
+    @Test
+    void testUpdateScrollWithFilePath(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path newFile = tempDir.resolve("updated-file.txt");
+        Files.writeString(newFile, "Updated content");
+        
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+        when(scrollRepository.save(any(Scroll.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        
+        // Act
+        Scroll result = scrollService.updateScroll(SCROLL_ID, "Updated Name", newFile.toString(), 100L, TEST_USER_ID);
+        
+        // Assert
+        assertNotNull(result);
+        assertEquals("Updated Name", result.getScrollName());
+        verify(scrollRepository, times(2)).save(any(Scroll.class));
+    }
+    
+    @Test
+    void testUploadScrollWithLargeFile(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path largeFile = tempDir.resolve("large-file.bin");
+        byte[] data = new byte[1024 * 1024]; // 1MB
+        Files.write(largeFile, data);
+        
+        when(scrollRepository.save(any(Scroll.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        
+        // Act
+        Scroll result = scrollService.uploadScroll("Large File", TEST_USER_ID, largeFile.toString(), 0L);
+        
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.getFileSize() > 0);
+    }
+    
+    @Test
+    void testPreviewScrollWithBinaryFile(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path binaryFile = tempDir.resolve("binary-file.bin");
+        byte[] binaryData = new byte[]{0x00, 0x01, 0x02, 0x03, (byte)0xFF};
+        Files.write(binaryFile, binaryData);
+        
+        Scroll binaryScroll = new Scroll("scroll-binary", "Binary Scroll", TEST_USER_ID, binaryFile.toString());
+        binaryScroll.setFileSize(Files.size(binaryFile));
+        
+        when(scrollRepository.findById("scroll-binary")).thenReturn(Optional.of(binaryScroll));
+        
+        // Act
+        String preview = scrollService.previewScroll("scroll-binary", 10, 1000);
+        
+        // Assert
+        assertNotNull(preview);
+        assertTrue(preview.contains("Preview of Scroll"));
+    }
+    
+    @Test
+    void testUploadScrollWithMultipleLines(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path multiLineFile = tempDir.resolve("multi-line.txt");
+        String content = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\n";
+        Files.writeString(multiLineFile, content);
+        
+        when(scrollRepository.save(any(Scroll.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        
+        // Act
+        Scroll result = scrollService.uploadScroll("Multi-line File", TEST_USER_ID, multiLineFile.toString(), 0L);
+        
+        // Assert
+        assertNotNull(result);
+        assertEquals("Multi-line File", result.getScrollName());
+        assertTrue(result.getFileSize() > 0);
+    }
+    
+    @Test
+    void testPreviewScrollWithLongLines(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path longLineFile = tempDir.resolve("long-line.txt");
+        StringBuilder longLine = new StringBuilder();
+        for (int i = 0; i < 1000; i++) {
+            longLine.append("This is a very long line. ");
+        }
+        Files.writeString(longLineFile, longLine.toString());
+        
+        Scroll longLineScroll = new Scroll("scroll-long", "Long Line Scroll", TEST_USER_ID, longLineFile.toString());
+        longLineScroll.setFileSize(Files.size(longLineFile));
+        
+        when(scrollRepository.findById("scroll-long")).thenReturn(Optional.of(longLineScroll));
+        
+        // Act
+        String preview = scrollService.previewScroll("scroll-long", 5, 500);
+        
+        // Assert
+        assertNotNull(preview);
+        assertTrue(preview.length() < longLine.length()); // Preview should be truncated
+    }
+    
+    @Test
+    void testUpdateScrollWithBlankFilePath() {
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+        when(scrollRepository.save(any(Scroll.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        
+        // Act
+        Scroll result = scrollService.updateScroll(SCROLL_ID, "Updated Name", "", 100L, TEST_USER_ID);
+        
+        // Assert
+        assertNotNull(result);
+        assertEquals("Updated Name", result.getScrollName());
     }
 }
 

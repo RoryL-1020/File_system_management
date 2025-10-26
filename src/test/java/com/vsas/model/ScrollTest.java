@@ -107,4 +107,24 @@ class ScrollTest {
         assertEquals(2, scroll.getDownloadCount());
         assertEquals(2, scroll.getUploadCount());
     }
+    
+    @Test
+    void testMimeTypeSettersAndGetters() {
+        assertNull(scroll.getMimeType());
+        
+        scroll.setMimeType("text/plain");
+        assertEquals("text/plain", scroll.getMimeType());
+        
+        scroll.setMimeType("application/pdf");
+        assertEquals("application/pdf", scroll.getMimeType());
+    }
+    
+    @Test
+    void testUploadedAtSettersAndGetters() {
+        assertNull(scroll.getUploadedAt());
+        
+        LocalDateTime uploadTime = LocalDateTime.now();
+        scroll.setUploadedAt(uploadTime);
+        assertEquals(uploadTime, scroll.getUploadedAt());
+    }
 }
