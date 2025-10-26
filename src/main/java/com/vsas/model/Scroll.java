@@ -12,6 +12,8 @@ public class Scroll {
     private LocalDateTime lastModified;
     private int downloadCount;
     private int uploadCount;
+    private String mimeType;
+    private LocalDateTime uploadedAt;
 
     public Scroll() {
         this.uploadDate = LocalDateTime.now();
@@ -104,6 +106,15 @@ public class Scroll {
     public void setUploadCount(int uploadCount) {
         this.uploadCount = uploadCount;
     }
+
+    public String getMimeType() { return mimeType; }
+
+    public void setMimeType(String mimeType) { this.mimeType = mimeType; }
+
+    public LocalDateTime getUploadedAt() { return uploadedAt; }
+
+    public void setUploadedAt(LocalDateTime uploadedAt) { this.uploadedAt = uploadedAt; }
+
 
     public void incrementUploadCount() {
         this.uploadCount++;

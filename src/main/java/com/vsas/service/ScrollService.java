@@ -3,10 +3,13 @@ package com.vsas.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -73,33 +76,36 @@ public class ScrollService {
     }
 
 
-    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long fileSize) {
+    public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long ignoredFileSize) {
         logger.info("Upload scroll called for user: {}", uploaderId);
         if (scrollName == null || scrollName.isBlank()) throw new IllegalArgumentException("Scroll name cannot be empty");
         if (uploaderId == null || uploaderId.isBlank()) throw new IllegalArgumentException("Uploader ID cannot be empty");
         if (filePath == null || filePath.isBlank()) throw new IllegalArgumentException("File path cannot be empty");
 
-        try {
+        Path source = Path.of(filePath);
+        if (!Files.exists(source) || !Files.isReadable(source)) {
+            throw new IllegalArgumentException("File does not exist or is not readable: " + filePath);
+        }
+
+        try (InputStream in = Files.newInputStream(source)) {
             Path userDir = ensureUserDir(uploaderId);
-            String storedName = safeFilename(filePath);                 // 原名 + UUID，防覆盖
+            String storedName = safeFilename(filePath); // 原名 + UUID，防覆盖
             Path dest = userDir.resolve(storedName);
-            
-            // Check if file exists, if not use provided file size
-            long actualSize = fileSize;
-            if (Files.exists(Path.of(filePath))) {
-                try (InputStream in = Files.newInputStream(Path.of(filePath))) {
-                    actualSize = copyWithLimit(in, dest, MAX_BYTES);             // 限制最大体积
-                }
-            } else {
-                // File doesn't exist, create a placeholder and use provided size
-                Files.createDirectories(dest.getParent());
-                Files.write(dest, new byte[0]); // Create empty file
-                actualSize = fileSize;
-            }
+
+            long size = copyWithLimit(in, dest, MAX_BYTES); // 真正拷贝文件并限制体积
 
             String scrollId = UUID.randomUUID().toString();
             Scroll scroll = new Scroll(scrollId, scrollName, uploaderId, dest.toString());
-            scroll.setFileSize(actualSize);
+            scroll.setFileSize(size);
+
+            try {
+                String mime = Files.probeContentType(dest);
+                if (mime != null) {
+                    scroll.setMimeType(mime);
+                }
+            } catch (IOException ignore) {}
+            scroll.setUploadedAt(LocalDateTime.now());
+
             return scrollRepository.save(scroll);
         } catch (IOException e) {
             logger.error("Upload failed", e);
@@ -107,6 +113,13 @@ public class ScrollService {
         }
     }
 
+
+    // 显示所有可见的 scroll
+    public List<Scroll> viewAllScrolls() {
+        logger.info("Viewing all scrolls...");
+        return scrollRepository.findAll();
+    }
+    
 
     // 获取所有scrolls - Rory会用这个来显示列表
     public List<Scroll> getAllScrolls() {
@@ -131,7 +144,7 @@ public class ScrollService {
     // 重点：只能编辑自己的scroll！不能改别人的
     public Scroll updateScroll(String scrollId, String newScrollName, String currentUserId) {
         logger.info("Update scroll called: {} by user: {}", scrollId, currentUserId);
-        
+
         // 先检查参数 - 这些都不能为空
         if (scrollId == null || scrollId.isBlank()) {
             throw new IllegalArgumentException("Scroll ID cannot be empty");
@@ -142,29 +155,29 @@ public class ScrollService {
         if (currentUserId == null || currentUserId.isBlank()) {
             throw new IllegalArgumentException("User ID cannot be empty");
         }
-        
+
         // 先找到这个scroll - 如果找不到就抛异常
         Scroll scroll = scrollRepository.findById(scrollId)
                 .orElseThrow(() -> new IllegalArgumentException("Scroll not found with ID: " + scrollId));
-        
+
         // 重要！检查权限 - 只有owner才能编辑
         // 这个是防止用户A编辑用户B的scroll
         if (!scroll.getUploaderId().equals(currentUserId)) {
-            logger.warn("User {} attempted to edit scroll {} owned by {}", 
+            logger.warn("User {} attempted to edit scroll {} owned by {}",
                        currentUserId, scrollId, scroll.getUploaderId());
             throw new IllegalStateException("You can only edit your own scrolls");
         }
-        
+
         // 更新名称和修改时间
         scroll.setScrollName(newScrollName);
         scroll.setLastModified(LocalDateTime.now());  // 记录修改时间
-        
+
         // 保存更新
         Scroll updated = scrollRepository.save(scroll);
         logger.info("Scroll {} updated successfully by user {}", scrollId, currentUserId);
         return updated;
     }
-    
+
     // 这个是更新scroll的重载版本 - 可以同时更新名称和文件
     // 暂时用不到，但以后可能有用（比如重新上传文件）
     public Scroll updateScroll(String scrollId, String newScrollName, String newFilePath, 
@@ -221,5 +234,84 @@ public class ScrollService {
             throw new IllegalStateException("Failed to delete scroll");
         }
     }
+
+    public String previewScroll(String scrollId, int maxLines, int maxBytes) {
+        Scroll scroll = scrollRepository.findById(scrollId)
+                .orElseThrow(() -> new IllegalArgumentException("Scroll not found with ID: " + scrollId));
+
+        Path path = Path.of(scroll.getFilePath());
+        StringBuilder preview = new StringBuilder();
+        preview.append("=== Preview of Scroll: ").append(scroll.getScrollName()).append(" ===\n")
+                .append("Path: ").append(path).append("\n")
+                .append("Size: ").append(scroll.getFileSize()).append(" bytes\n");
+
+        try {
+            String mimeType = Files.probeContentType(path);
+            if (mimeType == null) mimeType = "application/octet-stream";
+            preview.append("Type: ").append(mimeType).append("\n")
+                    .append("----------------------------------------\n");
+
+            if (isLikelyText(mimeType)) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8))) {
+
+                    String line;
+                    int count = 0;
+                    int totalBytes = 0;
+                    while ((line = br.readLine()) != null && count < maxLines && totalBytes < maxBytes) {
+                        String plus = line + System.lineSeparator();
+                        int bytes = plus.getBytes(StandardCharsets.UTF_8).length;
+                        if (totalBytes + bytes > maxBytes) break;
+                        preview.append(line).append("\n");
+                        totalBytes += bytes;
+                        count++;
+                    }
+                    if (br.read() != -1) preview.append("...(preview truncated)...\n");
+                }
+            } else {
+                byte[] bytes;
+                try (InputStream in = Files.newInputStream(path)) {
+                    bytes = in.readNBytes(Math.min(maxBytes, (int)Math.min(scroll.getFileSize(), maxBytes)));
+                }
+                preview.append(hexDump(bytes));
+                if (scroll.getFileSize() > bytes.length) preview.append("\n...(truncated)...");
+            }
+        } catch (IOException e) {
+            logger.error("Failed to preview scroll: {}", e.getMessage());
+            return "Error previewing file: " + e.getMessage();
+        }
+
+        return preview.toString();
+    }
+
+    private static boolean isLikelyText(String mime) {
+        return mime.startsWith("text/")
+                || mime.equals("application/json")
+                || mime.equals("application/xml")
+                || mime.endsWith("+json")
+                || mime.endsWith("+xml");
+    }
+
+    private static String hexDump(byte[] data) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < data.length; i += 16) {
+            out.append(String.format("%04x: ", i));
+            StringBuilder ascii = new StringBuilder();
+            for (int j = 0; j < 16; j++) {
+                int idx = i + j;
+                if (idx < data.length) {
+                    int b = data[idx] & 0xff;
+                    out.append(String.format("%02x ", b));
+                    ascii.append((b >= 32 && b <= 126) ? (char)b : '.');
+                } else {
+                    out.append("   ");
+                    ascii.append(' ');
+                }
+            }
+            out.append(" |").append(ascii).append("|\n");
+        }
+        return out.toString();
+    }
+
 }
 

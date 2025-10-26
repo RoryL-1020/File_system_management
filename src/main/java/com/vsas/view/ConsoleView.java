@@ -3,6 +3,8 @@ package com.vsas.view;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Scanner;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import com.vsas.model.Scroll;
 import com.vsas.model.User;
@@ -185,8 +187,7 @@ private void viewScrollsAsGuest() {
     printScrollTableFooter();
 
     System.out.println("\nAs a guest, you can only preview scrolls");
-    System.out.print("\nPress Enter to return...");
-    scanner.nextLine();
+    previewFromList(scrolls, true);
 }
 
 // ========== Logged-in: View Scrolls ==========
@@ -542,6 +543,47 @@ private Long readNonNegativeLong(String prompt) {
         showMessage("Thank you for using VSAS. Goodbye!");
         running = false;
     }
+
+    private void previewFromList(List<Scroll> scrolls, boolean allowBack) {
+        if (scrolls == null || scrolls.isEmpty()) {
+            System.out.println("(no scrolls)");
+            if (allowBack) { System.out.print("\nPress Enter to return..."); scanner.nextLine(); }
+            return;
+        }
+
+        System.out.print("\nEnter number to preview" + (allowBack ? " (or press Enter to go back)" : "") + ": ");
+        String pick = scanner.nextLine().trim();
+        if (allowBack && pick.isEmpty()) return;
+
+        int idx;
+        try {
+            idx = Integer.parseInt(pick) - 1;
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number.");
+            return;
+        }
+        if (idx < 0 || idx >= scrolls.size()) {
+            showError("Invalid selection.");
+            return;
+        }
+
+        Scroll chosen = scrolls.get(idx);
+        try {
+            // 预览前 80 行 / 前 4096 字节
+            String preview = scrollService.previewScroll(chosen.getScrollId(), 80, 4096);
+            System.out.println("\n----- Preview -----");
+            System.out.println(preview);
+            System.out.println("----- End of Preview -----");
+        } catch (Exception e) {
+            showError("Failed to preview: " + e.getMessage());
+        }
+
+        if (allowBack) {
+            System.out.print("\nPress Enter to return...");
+            scanner.nextLine();
+        }
+    }
+
 
     @Override
     public void showMessage(String message) {
