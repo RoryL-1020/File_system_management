@@ -10,13 +10,11 @@ import com.vsas.service.ScrollService;
 import com.vsas.service.UserService;
 import com.vsas.utils.InputUtils;
 import com.vsas.view.ConsoleView;
-import com.vsas.view.MainView;
 import com.vsas.utils.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Scanner;
-import java.util.UUID;
 import java.util.*;
 
 public class MainController {
@@ -72,11 +70,7 @@ public class MainController {
             );
             
             // 给user1创建一些scrolls，方便测试编辑和删除功能
-            scrollService.uploadScroll("Ancient Wisdom Scroll", "test-user-1", "/path/scroll1.dat", 2048);
-            scrollService.uploadScroll("Secret Techniques Manual", "test-user-1", "/path/scroll2.dat", 4096);
-            
-            // 给user2也创建一个scroll
-            scrollService.uploadScroll("Dragon Scroll", "test-user-2", "/path/scroll3.dat", 1024);
+            createTestScrollsWithData(user1, user2);
             
             logger.info("Test accounts and scrolls created successfully");
             // 在控制台显示测试账户信息，方便测试的时候直接看到
@@ -85,6 +79,58 @@ public class MainController {
             System.out.println("  Username: testuser2 | Password: SecurePass456#");
         } catch (Exception e) {
             logger.error("Failed to create test accounts: {}", e.getMessage());
+        }
+    }
+    
+    // 创建测试用的scrolls，包含实际的文件数据
+    private void createTestScrollsWithData(User user1, User user2) {
+        try {
+            // 为 testuser1 创建 3 个 scrolls
+            Scroll scroll1 = scrollService.uploadScroll(
+                "Ancient Wisdom Scroll", 
+                user1.getUserId(), 
+                "data/test-scroll1.txt", 
+                1024
+            );
+            // 模拟一些下载次数
+            scroll1.setDownloadCount(5);
+            
+            Scroll scroll2 = scrollService.uploadScroll(
+                "Secret Techniques Manual", 
+                user1.getUserId(), 
+                "data/test-scroll2.txt", 
+                2048
+            );
+            scroll2.setDownloadCount(12);
+            
+            Scroll scroll3 = scrollService.uploadScroll(
+                "Mystical Incantations", 
+                user1.getUserId(), 
+                "data/test-scroll3.txt", 
+                3072
+            );
+            scroll3.setDownloadCount(8);
+            
+            // 为 testuser2 创建 2 个 scrolls
+            Scroll scroll4 = scrollService.uploadScroll(
+                "Dragon Scroll of Fire", 
+                user2.getUserId(), 
+                "data/test-scroll4.txt", 
+                1536
+            );
+            scroll4.setDownloadCount(20);
+            
+            Scroll scroll5 = scrollService.uploadScroll(
+                "Elven Poetry Collection", 
+                user2.getUserId(), 
+                "data/test-scroll5.txt", 
+                4096
+            );
+            scroll5.setDownloadCount(3);
+            
+            logger.info("Created {} test scrolls with sample data", 5);
+        } catch (Exception e) {
+            logger.warn("Could not create test scrolls: {}", e.getMessage());
         }
     }
 

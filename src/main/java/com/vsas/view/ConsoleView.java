@@ -176,18 +176,28 @@ private void viewScrollsAsGuest() {
     printScrollTableHeader();
     int i = 1;
     for (Scroll s : scrolls) {
-        System.out.printf("%-3d %-36s %-24s %-10s %-19s %-12s%n",
+        System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
                 i++,
-                nz(s.getScrollId()),
-                truncate(nz(s.getScrollName()), 22),
+                truncate(nz(s.getScrollId()), 18),
+                truncate(nz(s.getScrollName()), 23),
                 humanSize(s.getFileSize()),
+                s.getDownloadCount(),
+                s.getUploadCount(),
                 s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
                 truncate(nz(s.getUploaderId()), 10));
     }
     printScrollTableFooter();
 
-    System.out.println("\nAs a guest, you can only preview scrolls");
-    previewFromList(scrolls, true);
+    System.out.println("\n[INFO] As a guest, you can only preview scrolls (no download)");
+    System.out.println("\nOptions:");
+    System.out.println("1. Preview a scroll");
+    System.out.println("2. Return to menu");
+    System.out.print("Select option: ");
+    
+    String choice = scanner.nextLine().trim();
+    if ("1".equals(choice)) {
+        previewFromList(scrolls, true);
+    }
 }
 
 // ========== Logged-in: View Scrolls ==========
@@ -222,19 +232,51 @@ private void viewScrolls() {
     for (Scroll s : scrolls) {
         boolean mine = currentUser.getUserId() != null
                 && currentUser.getUserId().equals(s.getUploaderId());
-        String name = truncate(nz(s.getScrollName()), 20) + (mine ? "  (mine)" : "");
-        System.out.printf("%-3d %-36s %-24s %-10s %-19s %-12s%n",
+        String name = truncate(nz(s.getScrollName()), 20) + (mine ? " (mine)" : "");
+        System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
                 i++,
-                nz(s.getScrollId()),
+                truncate(nz(s.getScrollId()), 18),
                 name,
                 humanSize(s.getFileSize()),
+                s.getDownloadCount(),
+                s.getUploadCount(),
                 s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
                 truncate(nz(s.getUploaderId()), 10));
     }
     printScrollTableFooter();
+    
+    // 显示统计摘要
+    System.out.printf("\nTotal Scrolls: %d | Your Scrolls: %d%n", 
+        scrolls.size(), 
+        (int) scrolls.stream().filter(s -> currentUser.getUserId() != null 
+            && currentUser.getUserId().equals(s.getUploaderId())).count());
 
-    System.out.print("\nPress Enter to return...");
-    scanner.nextLine();
+    // 交互选项菜单
+    System.out.println("\nOptions:");
+    System.out.println("1. Preview a scroll");
+    System.out.println("2. Download a scroll");
+    System.out.println("3. Search/Filter scrolls (Coming in Sprint 3)");
+    System.out.println("4. Return to menu");
+    System.out.print("Select option: ");
+    
+    String choice = scanner.nextLine().trim();
+    switch (choice) {
+        case "1":
+            previewScrollFromList(scrolls);
+            break;
+        case "2":
+            downloadScrollFromList(scrolls);
+            break;
+        case "3":
+            System.out.println("\n[INFO] Search functionality will be available in Sprint 3.");
+            System.out.println("Press Enter to return...");
+            scanner.nextLine();
+            break;
+        case "4":
+            return;
+        default:
+            showError("Invalid option");
+    }
 }
 
 // ========== Upload Scroll ==========
@@ -297,14 +339,13 @@ private void uploadScroll() {
 
 // ========== Helpers ==========
 private void printScrollTableHeader() {
-    System.out.println("----------------------------------------------------------------------------------------------");
-    System.out.printf("%-3s %-36s %-24s %-10s %-19s %-12s%n",
-            "#", "Scroll ID", "Scroll Name", "Size", "Uploaded Date", "Uploader");
-    System.out.println("----------------------------------------------------------------------------------------------");
+    System.out.printf("%-3s %-20s %-25s %-10s %-11s %-11s %-19s %-12s%n",
+            "#", "Scroll ID", "Scroll Name", "Size", "Downloads", "Uploads", "Upload Date", "Uploader");
+    System.out.println("---------------------------------------------------------------------------------------------------------------------");
 }
 
 private void printScrollTableFooter() {
-    System.out.println("----------------------------------------------------------------------------------------------");
+    System.out.println("---------------------------------------------------------------------------------------------------------------------");
 }
 
 private String truncate(String s, int max) {
@@ -368,7 +409,6 @@ private Long readNonNegativeLong(String prompt) {
         
         // 显示用户的scrolls，用循环遍历
         System.out.println("\nYour Scrolls:");
-        System.out.println("─────────────────────────────────────────────────────────────────");
         for (int i = 0; i < myScrolls.size(); i++) {
             Scroll scroll = myScrolls.get(i);
             System.out.printf("%d. %s%n", i + 1, scroll.getScrollName());  // 编号从1开始
@@ -376,7 +416,7 @@ private Long readNonNegativeLong(String prompt) {
             System.out.printf("   Uploaded: %s%n", scroll.getUploadDate().format(DATE_FORMATTER));
             System.out.printf("   Last Modified: %s%n", scroll.getLastModified().format(DATE_FORMATTER));
             System.out.printf("   Downloads: %d%n", scroll.getDownloadCount());
-            System.out.println("─────────────────────────────────────────────────────────────────");
+            System.out.println();
         }
         
         // 显示操作选项 - 可以编辑或删除
@@ -544,6 +584,7 @@ private Long readNonNegativeLong(String prompt) {
         running = false;
     }
 
+    // ========== 预览功能 - Guest用户专用 ==========
     private void previewFromList(List<Scroll> scrolls, boolean allowBack) {
         if (scrolls == null || scrolls.isEmpty()) {
             System.out.println("(no scrolls)");
@@ -551,7 +592,7 @@ private Long readNonNegativeLong(String prompt) {
             return;
         }
 
-        System.out.print("\nEnter number to preview" + (allowBack ? " (or press Enter to go back)" : "") + ": ");
+        System.out.print("\nEnter scroll number to preview" + (allowBack ? " (or press Enter to go back)" : "") + ": ");
         String pick = scanner.nextLine().trim();
         if (allowBack && pick.isEmpty()) return;
 
@@ -568,19 +609,126 @@ private Long readNonNegativeLong(String prompt) {
         }
 
         Scroll chosen = scrolls.get(idx);
-        try {
-            // 预览前 80 行 / 前 4096 字节
-            String preview = scrollService.previewScroll(chosen.getScrollId(), 80, 4096);
-            System.out.println("\n----- Preview -----");
-            System.out.println(preview);
-            System.out.println("----- End of Preview -----");
-        } catch (Exception e) {
-            showError("Failed to preview: " + e.getMessage());
-        }
+        displayScrollPreview(chosen);
 
         if (allowBack) {
             System.out.print("\nPress Enter to return...");
             scanner.nextLine();
+        }
+    }
+    
+    // ========== 预览功能 - 登录用户版本 ==========
+    private void previewScrollFromList(List<Scroll> scrolls) {
+        if (scrolls == null || scrolls.isEmpty()) {
+            showError("No scrolls available.");
+            return;
+        }
+
+        System.out.print("\nEnter scroll number to preview (or 0 to cancel): ");
+        String input = scanner.nextLine().trim();
+        
+        if ("0".equals(input)) {
+            return;
+        }
+
+        try {
+            int idx = Integer.parseInt(input) - 1;
+            if (idx < 0 || idx >= scrolls.size()) {
+                showError("Invalid scroll number.");
+                return;
+            }
+            
+            Scroll chosen = scrolls.get(idx);
+            displayScrollPreview(chosen);
+            
+            System.out.print("\nPress Enter to return...");
+            scanner.nextLine();
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number.");
+        }
+    }
+    
+    // ========== 显示Scroll预览 - 通用方法 ==========
+    private void displayScrollPreview(Scroll scroll) {
+        System.out.println("\n=== SCROLL PREVIEW ===");
+        System.out.println("Scroll Name    : " + scroll.getScrollName());
+        System.out.println("Scroll ID      : " + scroll.getScrollId());
+        System.out.println("Uploader       : " + scroll.getUploaderId());
+        System.out.println("File Size      : " + humanSize(scroll.getFileSize()));
+        System.out.println("Upload Date    : " + scroll.getUploadDate().format(DATE_FORMATTER));
+        System.out.println("Last Modified  : " + scroll.getLastModified().format(DATE_FORMATTER));
+        System.out.println("Download Count : " + scroll.getDownloadCount());
+        System.out.println("Upload Count   : " + scroll.getUploadCount());
+        System.out.println("File Path      : " + scroll.getFilePath());
+        
+        // 显示文件内容预览（如果文件存在）
+        try {
+            Path filePath = Path.of(scroll.getFilePath());
+            if (Files.exists(filePath)) {
+                System.out.println("\nFile Content Preview (first 512 bytes):");
+                byte[] content = Files.readAllBytes(filePath);
+                int previewLength = Math.min(512, content.length);
+                
+                // 尝试以文本方式显示
+                String preview = new String(content, 0, previewLength);
+                if (preview.length() > 0) {
+                    // 只显示前10行
+                    String[] lines = preview.split("\n");
+                    int linesToShow = Math.min(10, lines.length);
+                    for (int i = 0; i < linesToShow; i++) {
+                        System.out.println(lines[i]);
+                    }
+                    if (lines.length > 10) {
+                        System.out.println("... (" + (lines.length - 10) + " more lines)");
+                    }
+                } else {
+                    System.out.println("(Binary file - content not displayable as text)");
+                }
+            } else {
+                System.out.println("\n[INFO] File not found on disk. Metadata only available.");
+            }
+        } catch (Exception e) {
+            System.out.println("\n[WARN] Could not read file content: " + e.getMessage());
+        }
+    }
+    
+    // ========== 下载功能 - 为Leon预留 ==========
+    // 这个功能将由Leon在Sprint 3实现（US-009）
+    private void downloadScrollFromList(List<Scroll> scrolls) {
+        if (scrolls == null || scrolls.isEmpty()) {
+            showError("No scrolls available.");
+            return;
+        }
+
+        System.out.print("\nEnter scroll number to download (or 0 to cancel): ");
+        String input = scanner.nextLine().trim();
+        
+        if ("0".equals(input)) {
+            return;
+        }
+
+        try {
+            int idx = Integer.parseInt(input) - 1;
+            if (idx < 0 || idx >= scrolls.size()) {
+                showError("Invalid scroll number.");
+                return;
+            }
+            
+            Scroll chosen = scrolls.get(idx);
+            
+            // TODO: Leon实现 - US-009 Download功能
+            System.out.println("\n[INFO] Download functionality will be implemented by Leon in Sprint 3.");
+            System.out.println("Selected scroll: " + chosen.getScrollName());
+            System.out.println("Scroll ID: " + chosen.getScrollId());
+            System.out.println("\nThis will:");
+            System.out.println("1. Copy the file to your specified location");
+            System.out.println("2. Increment the download count");
+            System.out.println("3. Show download progress/success message");
+            
+            System.out.print("\nPress Enter to return...");
+            scanner.nextLine();
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number.");
         }
     }
 
