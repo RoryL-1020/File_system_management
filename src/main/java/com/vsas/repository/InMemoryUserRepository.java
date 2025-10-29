@@ -32,6 +32,13 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByEmail(String email) {
+        return byUserId.values().stream()
+                .filter(user -> email != null && email.equals(user.getEmail()))
+                .findFirst();
+    }
+
+    @Override
     public boolean existsByUsername(String username) {
         return byUsername.containsKey(username);
     }

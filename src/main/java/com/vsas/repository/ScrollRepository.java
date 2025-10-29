@@ -25,5 +25,22 @@ public interface ScrollRepository {
     
     // 检查某个ID的scroll是否存在
     boolean existsById(String scrollId);
+    
+    // ==================== US-010: Search Filters - Kaffa ====================
+    
+    /**
+     * Find scrolls by name containing the search string (case-insensitive)
+     */
+    List<Scroll> findByScrollNameContaining(String name);
+    
+    /**
+     * Find scrolls by exact scroll ID
+     */
+    List<Scroll> findByScrollIdExact(String scrollId);
+    
+    /**
+     * Find scrolls uploaded between start and end dates
+     */
+    List<Scroll> findByUploadDateBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 }
 

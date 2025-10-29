@@ -207,11 +207,204 @@ class UserServiceTest {
         }
     }
 
+    // ==================== US-012: Update User Profile Tests - Kaffa ====================
+    
     @Test
-    void testUpdateProfile() {
+    void testUpdatePasswordSuccess() {
+        // Arrange
+        String userId = "user123";
+        String oldPassword = "OldPassword123!";
+        String newPassword = "NewPassword456!";
+        
+        try (MockedStatic<PasswordUtils> mockedPasswordUtils = mockStatic(PasswordUtils.class)) {
+            mockedPasswordUtils.when(() -> PasswordUtils.verifyPassword(oldPassword, testUser.getPasswordHash())).thenReturn(true);
+            mockedPasswordUtils.when(() -> PasswordUtils.isPasswordStrong(newPassword)).thenReturn(true);
+            mockedPasswordUtils.when(() -> PasswordUtils.hashPassword(newPassword)).thenReturn("newhashedpassword");
+            
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            when(userRepository.save(any(User.class))).thenReturn(testUser);
+            
+            // Act
+            User result = userService.updatePassword(userId, oldPassword, newPassword);
+            
+            // Assert
+            assertNotNull(result);
+            verify(userRepository).findByUserId(userId);
+            verify(userRepository).save(any(User.class));
+        }
+    }
+    
+    @Test
+    void testUpdatePasswordWithWrongOldPassword() {
+        // Arrange
+        String userId = "user123";
+        String oldPassword = "WrongPassword";
+        String newPassword = "NewPassword456!";
+        
+        try (MockedStatic<PasswordUtils> mockedPasswordUtils = mockStatic(PasswordUtils.class)) {
+            mockedPasswordUtils.when(() -> PasswordUtils.verifyPassword(oldPassword, testUser.getPasswordHash())).thenReturn(false);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            
+            // Act & Assert
+            assertThrows(IllegalArgumentException.class, () -> {
+                userService.updatePassword(userId, oldPassword, newPassword);
+            });
+        }
+    }
+    
+    @Test
+    void testUpdatePasswordWithWeakNewPassword() {
+        // Arrange
+        String userId = "user123";
+        String oldPassword = "OldPassword123!";
+        String newPassword = "weak";
+        
+        try (MockedStatic<PasswordUtils> mockedPasswordUtils = mockStatic(PasswordUtils.class)) {
+            mockedPasswordUtils.when(() -> PasswordUtils.verifyPassword(oldPassword, testUser.getPasswordHash())).thenReturn(true);
+            mockedPasswordUtils.when(() -> PasswordUtils.isPasswordStrong(newPassword)).thenReturn(false);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            
+            // Act & Assert
+            assertThrows(IllegalArgumentException.class, () -> {
+                userService.updatePassword(userId, oldPassword, newPassword);
+            });
+        }
+    }
+    
+    @Test
+    void testUpdatePasswordUserNotFound() {
+        // Arrange
+        when(userRepository.findByUserId("nonexistent")).thenReturn(Optional.empty());
+        
         // Act & Assert
-        assertThrows(UnsupportedOperationException.class, () -> {
-            userService.updateProfile("userid", testUser);
+        assertThrows(IllegalArgumentException.class, () -> {
+            userService.updatePassword("nonexistent", "OldPass123!", "NewPass456!");
+        });
+    }
+    
+    @Test
+    void testUpdateEmailSuccess() {
+        // Arrange
+        String userId = "user123";
+        String newEmail = "newemail@example.com";
+        
+        try (MockedStatic<com.vsas.utils.ValidationUtils> mockedValidationUtils = mockStatic(com.vsas.utils.ValidationUtils.class)) {
+            mockedValidationUtils.when(() -> com.vsas.utils.ValidationUtils.isValidEmail(newEmail)).thenReturn(true);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            when(userRepository.findByEmail(newEmail)).thenReturn(Optional.empty());
+            when(userRepository.save(any(User.class))).thenReturn(testUser);
+            
+            // Act
+            User result = userService.updateEmail(userId, newEmail);
+            
+            // Assert
+            assertNotNull(result);
+            verify(userRepository).findByUserId(userId);
+            verify(userRepository).findByEmail(newEmail);
+            verify(userRepository).save(any(User.class));
+        }
+    }
+    
+    @Test
+    void testUpdateEmailInvalidFormat() {
+        // Arrange
+        String userId = "user123";
+        String invalidEmail = "invalid-email";
+        
+        try (MockedStatic<com.vsas.utils.ValidationUtils> mockedValidationUtils = mockStatic(com.vsas.utils.ValidationUtils.class)) {
+            mockedValidationUtils.when(() -> com.vsas.utils.ValidationUtils.isValidEmail(invalidEmail)).thenReturn(false);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            
+            // Act & Assert
+            assertThrows(IllegalArgumentException.class, () -> {
+                userService.updateEmail(userId, invalidEmail);
+            });
+        }
+    }
+    
+    @Test
+    void testUpdateEmailAlreadyInUse() {
+        // Arrange
+        String userId = "user123";
+        String newEmail = "existing@example.com";
+        User otherUser = new User("other456", "otheruser", "other@example.com", "Other User");
+        
+        try (MockedStatic<com.vsas.utils.ValidationUtils> mockedValidationUtils = mockStatic(com.vsas.utils.ValidationUtils.class)) {
+            mockedValidationUtils.when(() -> com.vsas.utils.ValidationUtils.isValidEmail(newEmail)).thenReturn(true);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            when(userRepository.findByEmail(newEmail)).thenReturn(Optional.of(otherUser));
+            
+            // Act & Assert
+            assertThrows(IllegalStateException.class, () -> {
+                userService.updateEmail(userId, newEmail);
+            });
+        }
+    }
+    
+    @Test
+    void testUpdatePhoneSuccess() {
+        // Arrange
+        String userId = "user123";
+        String newPhone = "0987654321";
+        
+        try (MockedStatic<com.vsas.utils.ValidationUtils> mockedValidationUtils = mockStatic(com.vsas.utils.ValidationUtils.class)) {
+            mockedValidationUtils.when(() -> com.vsas.utils.ValidationUtils.isValidPhone(newPhone)).thenReturn(true);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            when(userRepository.save(any(User.class))).thenReturn(testUser);
+            
+            // Act
+            User result = userService.updatePhone(userId, newPhone);
+            
+            // Assert
+            assertNotNull(result);
+            verify(userRepository).findByUserId(userId);
+            verify(userRepository).save(any(User.class));
+        }
+    }
+    
+    @Test
+    void testUpdatePhoneInvalidFormat() {
+        // Arrange
+        String userId = "user123";
+        String invalidPhone = "invalid";
+        
+        try (MockedStatic<com.vsas.utils.ValidationUtils> mockedValidationUtils = mockStatic(com.vsas.utils.ValidationUtils.class)) {
+            mockedValidationUtils.when(() -> com.vsas.utils.ValidationUtils.isValidPhone(invalidPhone)).thenReturn(false);
+            when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+            
+            // Act & Assert
+            assertThrows(IllegalArgumentException.class, () -> {
+                userService.updatePhone(userId, invalidPhone);
+            });
+        }
+    }
+    
+    @Test
+    void testUpdateFullNameSuccess() {
+        // Arrange
+        String userId = "user123";
+        String newFullName = "Updated User Name";
+        
+        when(userRepository.findByUserId(userId)).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+        
+        // Act
+        User result = userService.updateFullName(userId, newFullName);
+        
+        // Assert
+        assertNotNull(result);
+        verify(userRepository).findByUserId(userId);
+        verify(userRepository).save(any(User.class));
+    }
+    
+    @Test
+    void testUpdateFullNameEmpty() {
+        // Arrange
+        String userId = "user123";
+        
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () -> {
+            userService.updateFullName(userId, "");
         });
     }
 

@@ -312,6 +312,60 @@ public class ScrollService {
         }
         return out.toString();
     }
+    
+    // ==================== US-010: Search Filters - Kaffa ====================
+    
+    /**
+     * Search scrolls with multiple optional filters
+     * @param scrollName Name to search (partial match, case-insensitive), null to skip
+     * @param scrollId Exact scroll ID to search, null to skip
+     * @param uploaderId Uploader ID to filter, null to skip
+     * @param startDate Start of date range, null to skip
+     * @param endDate End of date range, null to skip
+     * @return List of scrolls matching ALL provided filters
+     */
+    public List<Scroll> searchScrolls(String scrollName, String scrollId, String uploaderId,
+                                     LocalDateTime startDate, LocalDateTime endDate) {
+        logger.info("Search scrolls called with filters - name: {}, id: {}, uploader: {}, dates: {}-{}", 
+                   scrollName, scrollId, uploaderId, startDate, endDate);
+        
+        // 从所有scrolls开始
+        List<Scroll> results = scrollRepository.findAll();
+        
+        // 按名称过滤（如果提供）
+        if (scrollName != null && !scrollName.isBlank()) {
+            List<Scroll> nameMatches = scrollRepository.findByScrollNameContaining(scrollName);
+            results = results.stream()
+                    .filter(nameMatches::contains)
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        // 按ID过滤（如果提供）
+        if (scrollId != null && !scrollId.isBlank()) {
+            List<Scroll> idMatches = scrollRepository.findByScrollIdExact(scrollId);
+            results = results.stream()
+                    .filter(idMatches::contains)
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        // 按上传者过滤（如果提供）
+        if (uploaderId != null && !uploaderId.isBlank()) {
+            results = results.stream()
+                    .filter(scroll -> uploaderId.equals(scroll.getUploaderId()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        // 按日期范围过滤（如果提供）
+        if (startDate != null && endDate != null) {
+            List<Scroll> dateMatches = scrollRepository.findByUploadDateBetween(startDate, endDate);
+            results = results.stream()
+                    .filter(dateMatches::contains)
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        logger.info("Search found {} scrolls", results.size());
+        return results;
+    }
 
 }
 

@@ -172,5 +172,132 @@ class InMemoryScrollRepositoryTest {
         assertTrue(result.isPresent());
         assertEquals("Updated Name", result.get().getScrollName());
     }
+    
+    // ==================== US-010: Search Filters Tests - Kaffa ====================
+    
+    @Test
+    void testFindByScrollNameContaining() {
+        // Arrange
+        repository.save(testScroll1); // "Test Scroll 1"
+        repository.save(testScroll2); // "Test Scroll 2"
+        Scroll scroll3 = new Scroll("scroll3", "Ancient Wisdom", "user1", "/path/3");
+        repository.save(scroll3);
+        
+        // Act - search for "scroll" (case-insensitive)
+        List<Scroll> results = repository.findByScrollNameContaining("scroll");
+        
+        // Assert
+        assertEquals(2, results.size());
+        assertTrue(results.stream().anyMatch(s -> s.getScrollId().equals("scroll1")));
+        assertTrue(results.stream().anyMatch(s -> s.getScrollId().equals("scroll2")));
+    }
+    
+    @Test
+    void testFindByScrollNameContainingCaseInsensitive() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> results = repository.findByScrollNameContaining("TEST");
+        
+        // Assert
+        assertEquals(1, results.size());
+        assertEquals("scroll1", results.get(0).getScrollId());
+    }
+    
+    @Test
+    void testFindByScrollNameContainingNoMatch() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> results = repository.findByScrollNameContaining("NonExistent");
+        
+        // Assert
+        assertTrue(results.isEmpty());
+    }
+    
+    @Test
+    void testFindByScrollNameContainingNullOrBlank() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> nullResults = repository.findByScrollNameContaining(null);
+        List<Scroll> blankResults = repository.findByScrollNameContaining("");
+        
+        // Assert
+        assertTrue(nullResults.isEmpty());
+        assertTrue(blankResults.isEmpty());
+    }
+    
+    @Test
+    void testFindByScrollIdExact() {
+        // Arrange
+        repository.save(testScroll1);
+        repository.save(testScroll2);
+        
+        // Act
+        List<Scroll> results = repository.findByScrollIdExact("scroll1");
+        
+        // Assert
+        assertEquals(1, results.size());
+        assertEquals("scroll1", results.get(0).getScrollId());
+    }
+    
+    @Test
+    void testFindByScrollIdExactNoMatch() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> results = repository.findByScrollIdExact("nonexistent");
+        
+        // Assert
+        assertTrue(results.isEmpty());
+    }
+    
+    @Test
+    void testFindByUploadDateBetween() {
+        // Arrange
+        repository.save(testScroll1);
+        repository.save(testScroll2);
+        
+        java.time.LocalDateTime start = java.time.LocalDateTime.now().minusDays(1);
+        java.time.LocalDateTime end = java.time.LocalDateTime.now().plusDays(1);
+        
+        // Act
+        List<Scroll> results = repository.findByUploadDateBetween(start, end);
+        
+        // Assert
+        assertEquals(2, results.size());
+    }
+    
+    @Test
+    void testFindByUploadDateBetweenNoMatch() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        java.time.LocalDateTime start = java.time.LocalDateTime.now().plusDays(1);
+        java.time.LocalDateTime end = java.time.LocalDateTime.now().plusDays(2);
+        
+        // Act
+        List<Scroll> results = repository.findByUploadDateBetween(start, end);
+        
+        // Assert
+        assertTrue(results.isEmpty());
+    }
+    
+    @Test
+    void testFindByUploadDateBetweenNullDates() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> results = repository.findByUploadDateBetween(null, null);
+        
+        // Assert
+        assertTrue(results.isEmpty());
+    }
 }
 

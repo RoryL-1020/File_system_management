@@ -77,18 +77,182 @@ public class UserService {
         return user;
     }
 
+    // ==================== US-012: Update User Profile - Kaffa ====================
+    
     /**
-     * Update user profile
-     * To be implemented in Sprint 2
+     * Update user password
+     * @param userId User ID
+     * @param oldPassword Current password for verification
+     * @param newPassword New password
+     * @return Updated user
+     * @throws IllegalArgumentException if user not found or old password incorrect
      */
-    public User updateProfile(String userId, User updatedUser) {
-        logger.info("Update profile for userId: {}", userId);
-        throw new UnsupportedOperationException("Profile update - Sprint 2 feature");
+    public User updatePassword(String userId, String oldPassword, String newPassword) {
+        logger.info("Update password called for userId: {}", userId);
+        
+        // 参数验证
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("User ID cannot be empty");
+        }
+        if (oldPassword == null || oldPassword.isBlank()) {
+            throw new IllegalArgumentException("Old password cannot be empty");
+        }
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new IllegalArgumentException("New password cannot be empty");
+        }
+        
+        // 查找用户
+        Optional<User> optUser = userRepository.findByUserId(userId);
+        if (optUser.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        
+        User user = optUser.get();
+        
+        // 验证旧密码
+        if (!PasswordUtils.verifyPassword(oldPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Old password is incorrect");
+        }
+        
+        // 验证新密码强度
+        if (!PasswordUtils.isPasswordStrong(newPassword)) {
+            throw new IllegalArgumentException("New password is too weak. Must contain uppercase, lowercase, digit, and special character.");
+        }
+        
+        // 更新密码
+        String newHash = PasswordUtils.hashPassword(newPassword);
+        user.setPasswordHash(newHash);
+        user.setUpdatedAt(java.time.LocalDateTime.now());
+        
+        User updated = userRepository.save(user);
+        logger.info("Password updated successfully for user: {}", userId);
+        return updated;
+    }
+    
+    /**
+     * Update user email
+     * @param userId User ID
+     * @param newEmail New email address
+     * @return Updated user
+     * @throws IllegalArgumentException if email format invalid or already exists
+     */
+    public User updateEmail(String userId, String newEmail) {
+        logger.info("Update email called for userId: {}", userId);
+        
+        // 参数验证
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("User ID cannot be empty");
+        }
+        if (newEmail == null || newEmail.isBlank()) {
+            throw new IllegalArgumentException("Email cannot be empty");
+        }
+        
+        // 验证email格式
+        if (!com.vsas.utils.ValidationUtils.isValidEmail(newEmail)) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+        
+        // 查找用户
+        Optional<User> optUser = userRepository.findByUserId(userId);
+        if (optUser.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        
+        User user = optUser.get();
+        
+        // 检查email是否已被其他用户使用
+        Optional<User> existingUser = userRepository.findByEmail(newEmail);
+        if (existingUser.isPresent() && !existingUser.get().getUserId().equals(userId)) {
+            throw new IllegalStateException("Email already in use by another user");
+        }
+        
+        // 更新email
+        user.setEmail(newEmail);
+        user.setUpdatedAt(java.time.LocalDateTime.now());
+        
+        User updated = userRepository.save(user);
+        logger.info("Email updated successfully for user: {}", userId);
+        return updated;
+    }
+    
+    /**
+     * Update user phone number
+     * @param userId User ID
+     * @param newPhone New phone number
+     * @return Updated user
+     * @throws IllegalArgumentException if phone format invalid
+     */
+    public User updatePhone(String userId, String newPhone) {
+        logger.info("Update phone called for userId: {}", userId);
+        
+        // 参数验证
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("User ID cannot be empty");
+        }
+        if (newPhone == null || newPhone.isBlank()) {
+            throw new IllegalArgumentException("Phone cannot be empty");
+        }
+        
+        // 验证phone格式
+        if (!com.vsas.utils.ValidationUtils.isValidPhone(newPhone)) {
+            throw new IllegalArgumentException("Invalid phone format");
+        }
+        
+        // 查找用户
+        Optional<User> optUser = userRepository.findByUserId(userId);
+        if (optUser.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        
+        User user = optUser.get();
+        
+        // 更新phone
+        user.setPhoneNumber(newPhone);
+        user.setUpdatedAt(java.time.LocalDateTime.now());
+        
+        User updated = userRepository.save(user);
+        logger.info("Phone updated successfully for user: {}", userId);
+        return updated;
+    }
+    
+    /**
+     * Update user full name
+     * @param userId User ID
+     * @param newFullName New full name
+     * @return Updated user
+     * @throws IllegalArgumentException if user not found
+     */
+    public User updateFullName(String userId, String newFullName) {
+        logger.info("Update full name called for userId: {}", userId);
+        
+        // 参数验证
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("User ID cannot be empty");
+        }
+        if (newFullName == null || newFullName.isBlank()) {
+            throw new IllegalArgumentException("Full name cannot be empty");
+        }
+        
+        // 查找用户
+        Optional<User> optUser = userRepository.findByUserId(userId);
+        if (optUser.isEmpty()) {
+            throw new IllegalArgumentException("User not found");
+        }
+        
+        User user = optUser.get();
+        
+        // 更新full name
+        user.setFullName(newFullName);
+        user.setUpdatedAt(java.time.LocalDateTime.now());
+        
+        User updated = userRepository.save(user);
+        logger.info("Full name updated successfully for user: {}", userId);
+        return updated;
     }
 
     /**
      * Get all users (admin only)
-     * To be implemented in Sprint 3
+     * To be implemented in Sprint 3 by Rory
      */
     public List<User> getAllUsers() {
         logger.info("Get all users called");

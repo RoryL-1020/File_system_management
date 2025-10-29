@@ -26,6 +26,11 @@ public interface UserRepository {
     Optional<User> findByUserId(String userId);
     
     /**
+     * Find user by email
+     */
+    Optional<User> findByEmail(String email);
+    
+    /**
      * Check if username exists
      */
     boolean existsByUsername(String username);

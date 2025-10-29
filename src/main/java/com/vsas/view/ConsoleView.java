@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import com.vsas.model.Scroll;
 import com.vsas.model.User;
 import com.vsas.service.ScrollService;
+import com.vsas.service.UserService;
+import com.vsas.utils.InputUtils;
+import com.vsas.utils.ValidationUtils;
 
 // ConsoleView - 控制台UI实现类
 // 负责所有的用户交互界面，包括菜单、输入、显示等
@@ -17,6 +20,7 @@ public class ConsoleView implements MainView {
     private User currentUser;  // 当前登录的用户，null表示未登录
     private boolean running;   // 控制主循环是否继续
     private ScrollService scrollService;  // Sprint 2新加的，用于scroll操作
+    private UserService userService;  // Sprint 3新加的，用于用户资料更新
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public ConsoleView() {
@@ -27,6 +31,11 @@ public class ConsoleView implements MainView {
     // 设置ScrollService - 从MainController注入进来的
     public void setScrollService(ScrollService scrollService) {
         this.scrollService = scrollService;
+    }
+    
+    // 设置UserService - 从MainController注入进来的
+    public void setUserService(UserService userService) {
+        this.userService = userService;
     }
 
     @Override
@@ -255,7 +264,7 @@ private void viewScrolls() {
     System.out.println("\nOptions:");
     System.out.println("1. Preview a scroll");
     System.out.println("2. Download a scroll");
-    System.out.println("3. Search/Filter scrolls (Coming in Sprint 3)");
+    System.out.println("3. Search/Filter scrolls");
     System.out.println("4. Return to menu");
     System.out.print("Select option: ");
     
@@ -268,9 +277,7 @@ private void viewScrolls() {
             downloadScrollFromList(scrolls);
             break;
         case "3":
-            System.out.println("\n[INFO] Search functionality will be available in Sprint 3.");
-            System.out.println("Press Enter to return...");
-            scanner.nextLine();
+            searchScrollsUI();
             break;
         case "4":
             return;
@@ -544,34 +551,207 @@ private Long readNonNegativeLong(String prompt) {
         }
     }
 
+    // ==================== US-012: My Profile - Kaffa ====================
     private void myProfile() {
         System.out.println("\n=== My Profile ===");
     
-        if (currentUser == null) {
-            showError("No user logged in.");
+        if (currentUser == null || currentUser.getUserId() == null) {
+            showError("You must be logged in to view your profile.");
+            System.out.println("Press Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+        
+        if (userService == null) {
+            showError("User service not available.");
             System.out.println("Press Enter to return...");
             scanner.nextLine();
             return;
         }
     
+        // 显示当前用户信息
+        System.out.println("\nCurrent Information:");
         System.out.println("Full Name   : " + nz(currentUser.getFullName()));
         System.out.println("Username    : " + nz(currentUser.getUsername()));
         System.out.println("Email       : " + nz(currentUser.getEmail()));
         System.out.println("Phone       : " + nz(currentUser.getPhoneNumber()));
         System.out.println("User ID     : " + nz(currentUser.getUserId()));
         System.out.println("User Type   : " + nz(String.valueOf(currentUser.getUserType())));
-        System.out.println("-------------------------------------------");
     
-        System.out.println("1. Edit Profile (Not implemented yet)");
-        System.out.println("2. Return to Main Menu");
+        // 显示更新选项菜单
+        System.out.println("\nUpdate Options:");
+        System.out.println("1. Change Password");
+        System.out.println("2. Change Email");
+        System.out.println("3. Change Phone");
+        System.out.println("4. Change Full Name");
+        System.out.println("5. Return to Main Menu");
         System.out.print("Select option: ");
     
         String choice = scanner.nextLine().trim();
-        if ("1".equals(choice)) {
-            System.out.println("\nProfile editing will be available in Sprint 3.");
-            System.out.println("Press Enter to return...");
-            scanner.nextLine();
+        switch (choice) {
+            case "1":
+                updatePasswordUI();
+                break;
+            case "2":
+                updateEmailUI();
+                break;
+            case "3":
+                updatePhoneUI();
+                break;
+            case "4":
+                updateFullNameUI();
+                break;
+            case "5":
+                return;
+            default:
+                showError("Invalid option");
         }
+    }
+    
+    // ========== US-012: 修改密码界面 ==========
+    private void updatePasswordUI() {
+        System.out.println("\n=== Change Password ===");
+        
+        // 输入旧密码
+        String oldPassword = InputUtils.readPassword(scanner, "Enter current password: ");
+        if (oldPassword.isBlank()) {
+            showError("Password cannot be empty");
+            return;
+        }
+        
+        // 输入新密码
+        String newPassword = InputUtils.readPassword(scanner, "Enter new password: ");
+        if (newPassword.isBlank()) {
+            showError("Password cannot be empty");
+            return;
+        }
+        
+        // 确认新密码
+        String confirmPassword = InputUtils.readPassword(scanner, "Confirm new password: ");
+        if (!newPassword.equals(confirmPassword)) {
+            showError("Passwords do not match");
+            return;
+        }
+        
+        // 调用service更新密码
+        try {
+            userService.updatePassword(currentUser.getUserId(), oldPassword, newPassword);
+            showMessage("Password changed successfully!");
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        } catch (Exception e) {
+            showError("Failed to change password: " + e.getMessage());
+        }
+        
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+    }
+    
+    // ========== US-012: 修改邮箱界面 ==========
+    private void updateEmailUI() {
+        System.out.println("\n=== Change Email ===");
+        System.out.println("Current email: " + nz(currentUser.getEmail()));
+        
+        // 输入新邮箱
+        System.out.print("Enter new email: ");
+        String newEmail = scanner.nextLine().trim();
+        
+        if (newEmail.isEmpty()) {
+            showError("Email cannot be empty");
+            return;
+        }
+        
+        // 验证邮箱格式
+        if (!ValidationUtils.isValidEmail(newEmail)) {
+            showError("Invalid email format. Example: name@example.com");
+            return;
+        }
+        
+        // 调用service更新邮箱
+        try {
+            User updated = userService.updateEmail(currentUser.getUserId(), newEmail);
+            // 更新当前用户对象
+            currentUser.setEmail(updated.getEmail());
+            currentUser.setUpdatedAt(updated.getUpdatedAt());
+            showMessage("Email changed successfully!");
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        } catch (IllegalStateException e) {
+            showError(e.getMessage());
+        } catch (Exception e) {
+            showError("Failed to change email: " + e.getMessage());
+        }
+        
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+    }
+    
+    // ========== US-012: 修改电话界面 ==========
+    private void updatePhoneUI() {
+        System.out.println("\n=== Change Phone ===");
+        System.out.println("Current phone: " + nz(currentUser.getPhoneNumber()));
+        
+        // 输入新电话
+        System.out.print("Enter new phone: ");
+        String newPhone = scanner.nextLine().trim();
+        
+        if (newPhone.isEmpty()) {
+            showError("Phone cannot be empty");
+            return;
+        }
+        
+        // 验证电话格式
+        if (!ValidationUtils.isValidPhone(newPhone)) {
+            showError("Invalid phone format");
+            return;
+        }
+        
+        // 调用service更新电话
+        try {
+            User updated = userService.updatePhone(currentUser.getUserId(), newPhone);
+            // 更新当前用户对象
+            currentUser.setPhoneNumber(updated.getPhoneNumber());
+            currentUser.setUpdatedAt(updated.getUpdatedAt());
+            showMessage("Phone changed successfully!");
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        } catch (Exception e) {
+            showError("Failed to change phone: " + e.getMessage());
+        }
+        
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
+    }
+    
+    // ========== US-012: 修改姓名界面 ==========
+    private void updateFullNameUI() {
+        System.out.println("\n=== Change Full Name ===");
+        System.out.println("Current name: " + nz(currentUser.getFullName()));
+        
+        // 输入新姓名
+        System.out.print("Enter new full name: ");
+        String newFullName = scanner.nextLine().trim();
+        
+        if (newFullName.isEmpty()) {
+            showError("Full name cannot be empty");
+            return;
+        }
+        
+        // 调用service更新姓名
+        try {
+            User updated = userService.updateFullName(currentUser.getUserId(), newFullName);
+            // 更新当前用户对象
+            currentUser.setFullName(updated.getFullName());
+            currentUser.setUpdatedAt(updated.getUpdatedAt());
+            showMessage("Full name changed successfully!");
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        } catch (Exception e) {
+            showError("Failed to change full name: " + e.getMessage());
+        }
+        
+        System.out.println("\nPress Enter to return...");
+        scanner.nextLine();
     }
 
     private void logout() {
@@ -749,5 +929,93 @@ private Long readNonNegativeLong(String prompt) {
 
     public User getCurrentUser() {
         return currentUser;
+    }
+    
+    // ==================== US-010: Search Filters - Kaffa ====================
+    
+    private void searchScrollsUI() {
+        System.out.println("\n=== Search/Filter Scrolls ===");
+        
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            return;
+        }
+        
+        // 收集搜索条件
+        System.out.println("Enter search criteria (leave blank to skip):");
+        
+        // 按名称搜索
+        System.out.print("Scroll name (partial match): ");
+        String scrollName = scanner.nextLine().trim();
+        if (scrollName.isEmpty()) scrollName = null;
+        
+        // 按ID搜索
+        System.out.print("Scroll ID (exact match): ");
+        String scrollId = scanner.nextLine().trim();
+        if (scrollId.isEmpty()) scrollId = null;
+        
+        // 按上传者搜索
+        System.out.print("Uploader ID: ");
+        String uploaderId = scanner.nextLine().trim();
+        if (uploaderId.isEmpty()) uploaderId = null;
+        
+        // 按日期范围搜索
+        System.out.print("Upload date from (yyyy-MM-dd, leave blank to skip): ");
+        String startDateStr = scanner.nextLine().trim();
+        java.time.LocalDateTime startDate = null;
+        if (!startDateStr.isEmpty()) {
+            try {
+                startDate = java.time.LocalDate.parse(startDateStr).atStartOfDay();
+            } catch (Exception e) {
+                showError("Invalid date format. Using no start date.");
+            }
+        }
+        
+        System.out.print("Upload date to (yyyy-MM-dd, leave blank to skip): ");
+        String endDateStr = scanner.nextLine().trim();
+        java.time.LocalDateTime endDate = null;
+        if (!endDateStr.isEmpty()) {
+            try {
+                endDate = java.time.LocalDate.parse(endDateStr).atTime(23, 59, 59);
+            } catch (Exception e) {
+                showError("Invalid date format. Using no end date.");
+            }
+        }
+        
+        // 执行搜索
+        try {
+            List<Scroll> results = scrollService.searchScrolls(scrollName, scrollId, uploaderId, startDate, endDate);
+            
+            // 显示结果
+            System.out.println("\n=== Search Results ===");
+            if (results.isEmpty()) {
+                System.out.println("No scrolls found matching your criteria.");
+            } else {
+                System.out.printf("Found %d scroll(s):%n%n", results.size());
+                
+                printScrollTableHeader();
+                int i = 1;
+                for (Scroll s : results) {
+                    boolean mine = currentUser != null && currentUser.getUserId() != null
+                            && currentUser.getUserId().equals(s.getUploaderId());
+                    String name = truncate(nz(s.getScrollName()), 20) + (mine ? " (mine)" : "");
+                    System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
+                            i++,
+                            truncate(nz(s.getScrollId()), 18),
+                            name,
+                            humanSize(s.getFileSize()),
+                            s.getDownloadCount(),
+                            s.getUploadCount(),
+                            s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
+                            truncate(nz(s.getUploaderId()), 10));
+                }
+                printScrollTableFooter();
+            }
+        } catch (Exception e) {
+            showError("Search failed: " + e.getMessage());
+        }
+        
+        System.out.print("\nPress Enter to return...");
+        scanner.nextLine();
     }
 }

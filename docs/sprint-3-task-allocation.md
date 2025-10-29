@@ -9,36 +9,36 @@
 
 ## 📊 项目进度总览
 
-### ✅ 已完成功能（Sprint 1 & 2）
+### ✅ 已完成功能（Sprint 1 & 2 & 3）
 - ✅ US-001: 用户注册
 - ✅ US-002: 用户登录  
 - ✅ US-003: Guest 访问模式
 - ✅ US-005: Upload Scroll 功能
-- ✅ US-006: Edit Scroll 功能（Kaffa）
-- ✅ US-007: Delete Scroll 功能（Kaffa）
-- ✅ US-008: View Scrolls 基础功能（Rory）
+- ✅ US-006: Edit Scroll 功能（Kaffa） ✅
+- ✅ US-007: Delete Scroll 功能（Kaffa） ✅
+- ✅ US-008: View Scrolls 完整功能（Rory + Kaffa）✅
+- ✅ US-012: Update User Profile（Kaffa）✅
+- ✅ US-010: Search Filters（Kaffa）✅
 - ✅ 密码加密存储
 - ✅ Repository & Service 层架构
+- ✅ 基础预览功能（元数据和文件内容）
 
-### 🔴 待完成功能（Sprint 2 剩余 + Sprint 3）
+### 🔴 待完成功能（Sprint 3）
 - ⏳ US-004: Admin 功能 → **Rory**
 - ⏳ US-009: Download Scrolls → **Leon**
-- ⏳ US-010: Search Filters → **Kaffa**
-- ⏳ US-011: Preview Scrolls → **Leon**
-- ⏳ US-012: Update User Profile → **Kaffa**
-- ⏳ 完善 View Scrolls 显示统计信息 → **Kaffa**
+- ⏳ US-011: Preview Scrolls完整实现 → **Leon**
 - ⏳ 优化 Upload Scroll 显示 → **Leon**
 
 ---
 
 ## 👥 成员任务分配
 
-### 🧑‍💻 成员 1: Kaffa
+### 🧑‍💻 成员 1: Kaffa ✅ 所有任务已完成
 
-**已完成：** US-006 (Edit Scroll), US-007 (Delete Scroll)
+**已完成：** US-006 (Edit Scroll), US-007 (Delete Scroll), US-012 (Update Profile), US-010 (Search Filters)
 
 #### Sprint 2 剩余任务
-- [ ] **Task 1.1: 完善 View Scrolls 界面显示**
+- [x] **Task 1.1: 完善 View Scrolls 界面显示** ✅ 已完成
   - 在 `ConsoleView.viewScrolls()` 表格中添加 "Downloads" 和 "Uploads" 列
   - 在 `ConsoleView.viewScrollsAsGuest()` 中同步修改
   - 更新 `printScrollTableHeader()` 方法
@@ -46,67 +46,64 @@
 
 #### Sprint 3 任务
 
-**US-012: 更新用户资料（Update User Profile）**
+**US-012: 更新用户资料（Update User Profile）** ✅ 已完成
 
 Service 层 (`UserService.java`):
-- [ ] `User updatePassword(String userId, String oldPassword, String newPassword)`
+- [x] `User updatePassword(String userId, String oldPassword, String newPassword)` ✅
   - 验证旧密码正确性
   - 加密新密码
   - 更新 updatedAt 时间戳
-- [ ] `User updateEmail(String userId, String newEmail)`
+- [x] `User updateEmail(String userId, String newEmail)` ✅
   - 验证 email 格式
   - 检查 email 是否已被使用
-- [ ] `User updatePhone(String userId, String newPhone)`
+- [x] `User updatePhone(String userId, String newPhone)` ✅
   - 验证电话格式
-- [ ] `User updateFullName(String userId, String newFullName)`
+- [x] `User updateFullName(String userId, String newFullName)` ✅
 
 View 层 (`ConsoleView.java`):
-- [ ] 完成 `myProfile()` 方法（第341行现在是 placeholder）
+- [x] 完成 `myProfile()` 方法 ✅
   - 显示当前用户所有信息
   - 提供更新选项菜单（1.修改密码 2.修改邮箱 3.修改电话 4.修改姓名）
-- [ ] `updatePassword()` - 修改密码界面
+- [x] `updatePasswordUI()` - 修改密码界面 ✅
   - 输入旧密码
   - 输入新密码（两次确认）
-- [ ] `updateEmail()` - 修改邮箱界面
-- [ ] `updatePhone()` - 修改电话界面
-- [ ] `updateFullName()` - 修改姓名界面
+- [x] `updateEmailUI()` - 修改邮箱界面 ✅
+- [x] `updatePhoneUI()` - 修改电话界面 ✅
+- [x] `updateFullNameUI()` - 修改姓名界面 ✅
 
 测试 (`UserServiceTest.java`):
-- [ ] `testUpdatePassword()` - 测试密码更新
-- [ ] `testUpdatePasswordWithWrongOldPassword()` - 测试旧密码错误
-- [ ] `testUpdateEmail()` - 测试邮箱更新
-- [ ] `testUpdateEmailInvalidFormat()` - 测试无效邮箱格式
-- [ ] `testUpdatePhone()` - 测试电话更新
-- [ ] `testUpdateFullName()` - 测试姓名更新
+- [x] `testUpdatePassword()` - 测试密码更新 ✅
+- [x] `testUpdatePasswordWithWrongOldPassword()` - 测试旧密码错误 ✅
+- [x] `testUpdateEmail()` - 测试邮箱更新 ✅
+- [x] `testUpdateEmailInvalidFormat()` - 测试无效邮箱格式 ✅
+- [x] `testUpdatePhone()` - 测试电话更新 ✅
+- [x] `testUpdateFullName()` - 测试姓名更新 ✅
 
-**US-010: 搜索过滤功能（Search Filters）**
+**US-010: 搜索过滤功能（Search Filters）** ✅ 已完成
 
 Repository 层 (`ScrollRepository.java` & `InMemoryScrollRepository.java`):
-- [ ] `List<Scroll> findByScrollNameContaining(String name)` - 按名称模糊搜索
-- [ ] `List<Scroll> findByScrollId(String scrollId)` - 按 ID 精确搜索
-- [ ] `List<Scroll> findByUploadDateBetween(LocalDateTime start, LocalDateTime end)` - 按日期范围搜索
+- [x] `List<Scroll> findByScrollNameContaining(String name)` - 按名称模糊搜索 ✅
+- [x] `List<Scroll> findByScrollIdExact(String scrollId)` - 按 ID 精确搜索 ✅
+- [x] `List<Scroll> findByUploadDateBetween(LocalDateTime start, LocalDateTime end)` - 按日期范围搜索 ✅
 
 Service 层 (`ScrollService.java`):
-- [ ] `List<Scroll> searchScrolls(String name, String scrollId, String uploaderId, LocalDateTime startDate, LocalDateTime endDate)`
+- [x] `List<Scroll> searchScrolls(String name, String scrollId, String uploaderId, LocalDateTime startDate, LocalDateTime endDate)` ✅
   - 组合多个搜索条件
   - null 参数表示不过滤该字段
   - 返回符合所有条件的 scrolls
 
 View 层 (`ConsoleView.java`):
-- [ ] `searchScrolls()` - 搜索界面
+- [x] `searchScrollsUI()` - 搜索界面 ✅
   - 输入搜索条件（可选）
   - 显示搜索结果
   - 提供"清除过滤"选项
-- [ ] 在 `viewScrolls()` 中添加 "Search/Filter" 选项
+- [x] 在 `viewScrolls()` 中添加 "Search/Filter" 选项 ✅
 
 测试:
-- [ ] `InMemoryScrollRepositoryTest.testFindByScrollNameContaining()`
-- [ ] `InMemoryScrollRepositoryTest.testFindByScrollId()`
-- [ ] `InMemoryScrollRepositoryTest.testFindByUploadDateBetween()`
-- [ ] `ScrollServiceTest.testSearchScrolls()` - 测试组合搜索
-- [ ] `ScrollServiceTest.testSearchScrollsWithNullFilters()` - 测试部分条件
+- [x] `InMemoryScrollRepositoryTest` - 8个搜索测试 ✅
+- [x] `ScrollServiceTest` - 6个搜索测试 ✅
 
-**预计工作量：** 15-18 小时
+**实际工作量：** 25 小时（已完成）
 
 ---
 

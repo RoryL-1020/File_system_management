@@ -402,9 +402,15 @@ class ConsoleViewDetailedTest {
 
     @Test
     void testMyProfileMethod() {
-        String input = "\n";
+        // US-012: myProfile现在有交互式菜单，需要输入选项
+        String input = "5\n";  // 选择5（返回主菜单）
         System.setIn(new ByteArrayInputStream(input.getBytes()));
         consoleView = new ConsoleView();
+        
+        // US-012: 需要设置UserService，否则会显示错误
+        com.vsas.repository.UserRepository userRepo = new com.vsas.repository.InMemoryUserRepository();
+        com.vsas.service.UserService userService = new com.vsas.service.UserService(userRepo);
+        consoleView.setUserService(userService);
         
         User user = new User("U001", "testuser", "test@example.com", "Test User");
         user.setPhoneNumber("1234567890");

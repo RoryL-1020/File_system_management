@@ -505,5 +505,117 @@ class ScrollServiceTest {
         assertNotNull(result);
         assertEquals("Updated Name", result.getScrollName());
     }
+    
+    // ==================== US-010: Search Filters Tests - Kaffa ====================
+    
+    @Test
+    void testSearchScrollsWithNameFilter() {
+        // Arrange
+        Scroll scroll1 = new Scroll("scroll1", "Ancient Wisdom", TEST_USER_ID, "/path/1");
+        Scroll scroll2 = new Scroll("scroll2", "Modern Knowledge", "user2", "/path/2");
+        List<Scroll> allScrolls = Arrays.asList(scroll1, scroll2);
+        List<Scroll> nameMatches = Arrays.asList(scroll1);
+        
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        when(scrollRepository.findByScrollNameContaining("Ancient")).thenReturn(nameMatches);
+        
+        // Act
+        List<Scroll> results = scrollService.searchScrolls("Ancient", null, null, null, null);
+        
+        // Assert
+        assertEquals(1, results.size());
+        assertEquals("scroll1", results.get(0).getScrollId());
+        verify(scrollRepository).findAll();
+        verify(scrollRepository).findByScrollNameContaining("Ancient");
+    }
+    
+    @Test
+    void testSearchScrollsWithMultipleFilters() {
+        // Arrange
+        Scroll scroll1 = new Scroll("scroll1", "Ancient Wisdom", TEST_USER_ID, "/path/1");
+        Scroll scroll2 = new Scroll("scroll2", "Ancient Knowledge", "user2", "/path/2");
+        List<Scroll> allScrolls = Arrays.asList(scroll1, scroll2);
+        List<Scroll> nameMatches = Arrays.asList(scroll1, scroll2);
+        
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        when(scrollRepository.findByScrollNameContaining("Ancient")).thenReturn(nameMatches);
+        
+        // Act - 按名称和上传者过滤
+        List<Scroll> results = scrollService.searchScrolls("Ancient", null, TEST_USER_ID, null, null);
+        
+        // Assert
+        assertEquals(1, results.size());
+        assertEquals("scroll1", results.get(0).getScrollId());
+    }
+    
+    @Test
+    void testSearchScrollsNoFilters() {
+        // Arrange
+        Scroll scroll1 = new Scroll("scroll1", "Test 1", TEST_USER_ID, "/path/1");
+        Scroll scroll2 = new Scroll("scroll2", "Test 2", "user2", "/path/2");
+        List<Scroll> allScrolls = Arrays.asList(scroll1, scroll2);
+        
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        
+        // Act - 没有任何过滤条件，应该返回所有
+        List<Scroll> results = scrollService.searchScrolls(null, null, null, null, null);
+        
+        // Assert
+        assertEquals(2, results.size());
+        verify(scrollRepository).findAll();
+    }
+    
+    @Test
+    void testSearchScrollsWithScrollIdFilter() {
+        // Arrange
+        Scroll scroll1 = new Scroll("scroll1", "Test 1", TEST_USER_ID, "/path/1");
+        List<Scroll> allScrolls = Arrays.asList(scroll1);
+        List<Scroll> idMatches = Arrays.asList(scroll1);
+        
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        when(scrollRepository.findByScrollIdExact("scroll1")).thenReturn(idMatches);
+        
+        // Act
+        List<Scroll> results = scrollService.searchScrolls(null, "scroll1", null, null, null);
+        
+        // Assert
+        assertEquals(1, results.size());
+        assertEquals("scroll1", results.get(0).getScrollId());
+        verify(scrollRepository).findByScrollIdExact("scroll1");
+    }
+    
+    @Test
+    void testSearchScrollsWithDateRangeFilter() {
+        // Arrange
+        Scroll scroll1 = new Scroll("scroll1", "Test 1", TEST_USER_ID, "/path/1");
+        List<Scroll> allScrolls = Arrays.asList(scroll1);
+        List<Scroll> dateMatches = Arrays.asList(scroll1);
+        
+        java.time.LocalDateTime start = java.time.LocalDateTime.now().minusDays(1);
+        java.time.LocalDateTime end = java.time.LocalDateTime.now().plusDays(1);
+        
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        when(scrollRepository.findByUploadDateBetween(start, end)).thenReturn(dateMatches);
+        
+        // Act
+        List<Scroll> results = scrollService.searchScrolls(null, null, null, start, end);
+        
+        // Assert
+        assertEquals(1, results.size());
+        verify(scrollRepository).findByUploadDateBetween(start, end);
+    }
+    
+    @Test
+    void testSearchScrollsNoResults() {
+        // Arrange
+        List<Scroll> allScrolls = Arrays.asList();
+        when(scrollRepository.findAll()).thenReturn(allScrolls);
+        
+        // Act
+        List<Scroll> results = scrollService.searchScrolls("NonExistent", null, null, null, null);
+        
+        // Assert
+        assertTrue(results.isEmpty());
+    }
 }
 

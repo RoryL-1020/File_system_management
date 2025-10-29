@@ -36,8 +36,9 @@ public class MainController {
         ScrollRepository scrollRepo = new InMemoryScrollRepository();
         this.scrollService = new ScrollService(scrollRepo);
         
-        // 把ScrollService注入到View里，不然View用不了
+        // 把ScrollService和UserService注入到View里，不然View用不了
         this.consoleView.setScrollService(scrollService);
+        this.consoleView.setUserService(userService);  // Sprint 3: 用于更新用户资料
         
         // 创建测试账户 - 方便手动测试
         createTestAccounts();
