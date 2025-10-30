@@ -415,4 +415,112 @@ class UserServiceTest {
             userService.getAllUsers();
         });
     }
+
+    // ==================== Admin APIs Tests - Rory ====================
+
+    @Test
+    void testGetAllUsersForAdmin_SucceedsForAdmin() {
+        User admin = new User("admin-1", "admin", "a@b.com", "Admin");
+        admin.setUserType(User.UserType.ADMIN);
+        when(userRepository.findByUserId("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.findAll()).thenReturn(java.util.Arrays.asList(testUser));
+
+        List<User> users = userService.getAllUsersForAdmin("admin-1");
+        assertEquals(1, users.size());
+        verify(userRepository).findByUserId("admin-1");
+        verify(userRepository).findAll();
+    }
+
+    @Test
+    void testGetAllUsersForAdmin_FailsForNonAdmin() {
+        User notAdmin = new User("u-1", "u", "u@b.com", "User");
+        notAdmin.setUserType(User.UserType.REGULAR);
+        when(userRepository.findByUserId("u-1")).thenReturn(Optional.of(notAdmin));
+
+        assertThrows(IllegalStateException.class, () -> userService.getAllUsersForAdmin("u-1"));
+    }
+
+    @Test
+    void testDeleteUser_AsAdmin_Succeeds() {
+        User admin = new User("admin-1", "admin", "a@b.com", "Admin");
+        admin.setUserType(User.UserType.ADMIN);
+        when(userRepository.findByUserId("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.findByUserId("target")).thenReturn(Optional.of(testUser));
+
+        assertDoesNotThrow(() -> userService.deleteUser("target", "admin-1"));
+        verify(userRepository).deleteByUserId("target");
+    }
+
+    @Test
+    void testDeleteUser_AsAdminCannotDeleteSelf() {
+        User admin = new User("admin-1", "admin", "a@b.com", "Admin");
+        admin.setUserType(User.UserType.ADMIN);
+        when(userRepository.findByUserId("admin-1")).thenReturn(Optional.of(admin));
+
+        assertThrows(IllegalStateException.class, () -> userService.deleteUser("admin-1", "admin-1"));
+    }
+
+    @Test
+    void testDeleteUser_FailsForNonAdmin() {
+        User notAdmin = new User("u-1", "u", "u@b.com", "User");
+        notAdmin.setUserType(User.UserType.REGULAR);
+        when(userRepository.findByUserId("u-1")).thenReturn(Optional.of(notAdmin));
+
+        assertThrows(IllegalStateException.class, () -> userService.deleteUser("target", "u-1"));
+    }
+
+    @Test
+    void testCreateUserByAdmin_Succeeds() {
+        User admin = new User("admin-1", "admin", "a@b.com", "Admin");
+        admin.setUserType(User.UserType.ADMIN);
+        when(userRepository.findByUserId("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.existsByUsername("newuser")).thenReturn(false);
+        when(userRepository.existsByUserId(anyString())).thenReturn(false);
+
+        try (MockedStatic<PasswordUtils> mockedPasswordUtils = mockStatic(PasswordUtils.class)) {
+            mockedPasswordUtils.when(() -> PasswordUtils.isPasswordStrong("StrongPass123!"))
+                    .thenReturn(true);
+            mockedPasswordUtils.when(() -> PasswordUtils.hashPassword("StrongPass123!"))
+                    .thenReturn("hashed");
+
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            User created = userService.createUserByAdmin("newuser", "StrongPass123!", "n@e.com", "0400000000", "New User", "id-x", "admin-1");
+            assertNotNull(created);
+            assertEquals(User.UserType.REGULAR, created.getUserType());
+        }
+    }
+
+    @Test
+    void testCreateAdminUser_Authorized() {
+        User admin = new User("admin-1", "admin", "a@b.com", "Admin");
+        admin.setUserType(User.UserType.ADMIN);
+        when(userRepository.findByUserId("admin-1")).thenReturn(Optional.of(admin));
+        when(userRepository.existsByUsername("newadmin")).thenReturn(false);
+        when(userRepository.existsByUserId(anyString())).thenReturn(false);
+
+        try (MockedStatic<PasswordUtils> mockedPasswordUtils = mockStatic(PasswordUtils.class)) {
+            mockedPasswordUtils.when(() -> PasswordUtils.isPasswordStrong("StrongPass123!"))
+                    .thenReturn(true);
+            mockedPasswordUtils.when(() -> PasswordUtils.hashPassword("StrongPass123!"))
+                    .thenReturn("hashed");
+
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            User created = userService.createAdminUser("newadmin", "StrongPass123!", "na@e.com", "0400000001", "New Admin", "id-y", "admin-1");
+            assertNotNull(created);
+            assertEquals(User.UserType.ADMIN, created.getUserType());
+        }
+    }
+
+    @Test
+    void testCreateAdminUser_Unauthorized() {
+        User notAdmin = new User("u-1", "u", "u@b.com", "User");
+        notAdmin.setUserType(User.UserType.REGULAR);
+        when(userRepository.findByUserId("u-1")).thenReturn(Optional.of(notAdmin));
+
+        assertThrows(IllegalStateException.class, () ->
+                userService.createAdminUser("x", "StrongPass123!", "x@y.com", "0400", "X", "id", "u-1")
+        );
+    }
 }

@@ -75,6 +75,11 @@ public class ConsoleView implements MainView {
 
     @Override
     public void showMainMenu() {
+        if (currentUser != null && currentUser.isAdmin()) {
+            showAdminMenu();
+            return;
+        }
+
         System.out.println("\n=== Main Menu ===");
         System.out.println("User: " + currentUser.getFullName() + " [" + currentUser.getUserType() + "]");
         System.out.println("1. View Scrolls");
@@ -153,6 +158,222 @@ public class ConsoleView implements MainView {
                 break;
             default:
                 showError("Invalid option. Please try again.");
+        }
+    }
+
+    // ==================== Admin Menu ====================
+    private void showAdminMenu() {
+        System.out.println("\n=== Admin Menu ===");
+        System.out.println("Admin: " + currentUser.getFullName() + " [" + currentUser.getUserType() + "]");
+        System.out.println("1. View All Users");
+        System.out.println("2. Add User");
+        System.out.println("3. Delete User");
+        System.out.println("4. Create Admin Account");
+        System.out.println("5. View Scroll Statistics");
+        System.out.println("6. View Scrolls");
+        System.out.println("7. My Profile");
+        System.out.println("8. Logout");
+        System.out.println("9. Exit");
+        System.out.print("Select option: ");
+
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1":
+                viewAllUsers();
+                break;
+            case "2":
+                addUserByAdmin();
+                break;
+            case "3":
+                deleteUserByAdmin();
+                break;
+            case "4":
+                createAdminAccount();
+                break;
+            case "5":
+                viewScrollStatistics();
+                break;
+            case "6":
+                viewScrolls();
+                break;
+            case "7":
+                myProfile();
+                break;
+            case "8":
+                logout();
+                break;
+            case "9":
+                exitApplication();
+                break;
+            default:
+                showError("Invalid option. Please try again.");
+        }
+    }
+
+    private void viewAllUsers() {
+        if (userService == null || currentUser == null) {
+            showError("User service not available.");
+            return;
+        }
+        try {
+            List<User> users = userService.getAllUsersForAdmin(currentUser.getUserId());
+            if (users.isEmpty()) {
+                System.out.println("No users found.");
+                System.out.print("\nPress Enter to return...");
+                scanner.nextLine();
+                return;
+            }
+            System.out.printf("%-20s %-20s %-25s %-15s %-10s %-20s%n",
+                    "Username", "Full Name", "Email", "Phone", "Type", "Created At");
+            System.out.println("-----------------------------------------------------------------------------------------------------------");
+            for (User u : users) {
+                System.out.printf("%-20s %-20s %-25s %-15s %-10s %-20s%n",
+                        nz(u.getUsername()), nz(u.getFullName()), nz(u.getEmail()), nz(u.getPhoneNumber()),
+                        u.getUserType(), u.getCreatedAt() == null ? "N/A" : u.getCreatedAt().format(DATE_FORMATTER));
+            }
+            System.out.println("-----------------------------------------------------------------------------------------------------------");
+            System.out.print("\nPress Enter to return...");
+            scanner.nextLine();
+        } catch (Exception e) {
+            showError("Failed to fetch users: " + e.getMessage());
+        }
+    }
+
+    private void addUserByAdmin() {
+        if (userService == null || currentUser == null) {
+            showError("User service not available.");
+            return;
+        }
+        System.out.println("\n=== Add User (Admin) ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
+        System.out.print("Email: ");
+        String email = scanner.nextLine().trim();
+        if (!ValidationUtils.isValidEmail(email)) {
+            showError("Invalid email format.");
+            return;
+        }
+        System.out.print("Phone: ");
+        String phone = scanner.nextLine().trim();
+        if (!ValidationUtils.isValidPhone(phone)) {
+            showError("Invalid phone format.");
+            return;
+        }
+        System.out.print("Full name: ");
+        String fullName = scanner.nextLine().trim();
+
+        try {
+            userService.createUserByAdmin(username, password, email, phone, fullName, java.util.UUID.randomUUID().toString(), currentUser.getUserId());
+            showMessage("User created successfully.");
+        } catch (Exception e) {
+            showError("Failed to create user: " + e.getMessage());
+        }
+    }
+
+    private void deleteUserByAdmin() {
+        if (userService == null || currentUser == null) {
+            showError("User service not available.");
+            return;
+        }
+        System.out.println("\n=== Delete User (Admin) ===");
+        System.out.print("Enter target userId (or username): ");
+        String input = scanner.nextLine().trim();
+
+        String targetUserId = input;
+        try {
+            // If input is not a known userId, try resolve by username
+            java.util.Optional<User> byId = userService.getAllUsersForAdmin(currentUser.getUserId()).stream()
+                    .filter(u -> input.equals(u.getUserId()) || input.equals(u.getUsername()))
+                    .findFirst();
+            if (byId.isEmpty()) {
+                showError("User not found.");
+                return;
+            }
+            targetUserId = byId.get().getUserId();
+
+            if (currentUser.getUserId().equals(targetUserId)) {
+                showError("Admin cannot delete themselves.");
+                return;
+            }
+            System.out.print("Are you sure? Type 'YES' to confirm: ");
+            String confirm = scanner.nextLine().trim();
+            if (!"YES".equals(confirm)) {
+                showMessage("Deletion cancelled.");
+                return;
+            }
+            userService.deleteUser(targetUserId, currentUser.getUserId());
+            showMessage("User deleted.");
+        } catch (Exception e) {
+            showError("Failed to delete user: " + e.getMessage());
+        }
+    }
+
+    private void createAdminAccount() {
+        if (userService == null || currentUser == null) {
+            showError("User service not available.");
+            return;
+        }
+        System.out.println("\n=== Create Admin Account ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
+        System.out.print("Email: ");
+        String email = scanner.nextLine().trim();
+        if (!ValidationUtils.isValidEmail(email)) {
+            showError("Invalid email format.");
+            return;
+        }
+        System.out.print("Phone: ");
+        String phone = scanner.nextLine().trim();
+        if (!ValidationUtils.isValidPhone(phone)) {
+            showError("Invalid phone format.");
+            return;
+        }
+        System.out.print("Full name: ");
+        String fullName = scanner.nextLine().trim();
+
+        try {
+            userService.createAdminUser(username, password, email, phone, fullName, java.util.UUID.randomUUID().toString(), currentUser.getUserId());
+            showMessage("Admin user created successfully.");
+        } catch (Exception e) {
+            showError("Failed to create admin user: " + e.getMessage());
+        }
+    }
+
+    private void viewScrollStatistics() {
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            return;
+        }
+        System.out.println("\n=== Scroll Statistics ===");
+        try {
+            List<java.util.Map<String, Object>> stats = scrollService.getAllScrollStats();
+            if (stats.isEmpty()) {
+                System.out.println("No scrolls available.");
+                System.out.print("\nPress Enter to return...");
+                scanner.nextLine();
+                return;
+            }
+            System.out.printf("%-20s %-22s %-12s %-10s %-10s %-19s%n",
+                    "Scroll ID", "Scroll Name", "Uploader", "Uploads", "Downloads", "Upload Date");
+            System.out.println("------------------------------------------------------------------------------------------------");
+            for (java.util.Map<String, Object> m : stats) {
+                String id = String.valueOf(m.get("scrollId"));
+                String name = String.valueOf(m.get("scrollName"));
+                String uploader = String.valueOf(m.get("uploaderId"));
+                long uploads = ((Number) m.get("uploadCount")).longValue();
+                long downloads = ((Number) m.get("downloadCount")).longValue();
+                Object uploadDate = m.get("uploadDate");
+                String dateStr = uploadDate instanceof java.time.LocalDateTime ? ((java.time.LocalDateTime) uploadDate).format(DATE_FORMATTER) : "N/A";
+                System.out.printf("%-20s %-22s %-12s %-10d %-10d %-19s%n",
+                        truncate(nz(id), 18), truncate(nz(name), 20), truncate(nz(uploader), 10), uploads, downloads, dateStr);
+            }
+            System.out.println("------------------------------------------------------------------------------------------------");
+            System.out.print("\nPress Enter to return...");
+            scanner.nextLine();
+        } catch (Exception e) {
+            showError("Failed to load statistics: " + e.getMessage());
         }
     }
 

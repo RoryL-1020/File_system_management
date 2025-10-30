@@ -258,4 +258,145 @@ public class UserService {
         logger.info("Get all users called");
         throw new UnsupportedOperationException("Admin feature - Sprint 3");
     }
+
+    // ==================== US-004: Admin Management - Rory ====================
+
+    /**
+     * Create an Admin user (Bootstrap version - for seeding only)
+     * WARNING: Use only during system bootstrap where no admin exists yet.
+     */
+    public User createAdminUser(String username, String password, String email,
+                                String phoneNumber, String fullName, String userId) {
+        logger.info("[Bootstrap] Creating admin user: {}", username);
+
+        // Reuse validations from register
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Username and password cannot be empty.");
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalStateException("Username already exists.");
+        }
+        String finalUserId = (userId == null || userId.isBlank()) ? java.util.UUID.randomUUID().toString() : userId;
+        if (userRepository.existsByUserId(finalUserId)) {
+            throw new IllegalStateException("User ID already exists.");
+        }
+        if (!PasswordUtils.isPasswordStrong(password)) {
+            throw new IllegalArgumentException("Password is too weak.");
+        }
+
+        String hash = PasswordUtils.hashPassword(password);
+        User user = new User(finalUserId, username, email, fullName);
+        user.setPhoneNumber(phoneNumber);
+        user.setPasswordHash(hash);
+        user.setUserType(User.UserType.ADMIN);
+        return userRepository.save(user);
+    }
+
+    /**
+     * Create an Admin user (authorized by an existing admin)
+     */
+    public User createAdminUser(String username, String password, String email,
+                                String phoneNumber, String fullName, String userId,
+                                String adminId) {
+        logger.info("Create admin user called by: {}", adminId);
+        User admin = userRepository.findByUserId(adminId)
+                .orElseThrow(() -> new IllegalArgumentException("Admin not found"));
+        if (!admin.isAdmin()) {
+            throw new IllegalStateException("Only admin can create admin user");
+        }
+        return createAdminUser(username, password, email, phoneNumber, fullName, userId);
+    }
+
+    /**
+     * Admin creates a regular user account on behalf of others
+     */
+    public User createUserByAdmin(String username, String password, String email,
+                                  String phoneNumber, String fullName, String userId,
+                                  String adminId) {
+        logger.info("Create user by admin called by: {} for username: {}", adminId, username);
+        User admin = userRepository.findByUserId(adminId)
+                .orElseThrow(() -> new IllegalArgumentException("Admin not found"));
+        if (!admin.isAdmin()) {
+            throw new IllegalStateException("Only admin can create users");
+        }
+
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Username and password cannot be empty.");
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalStateException("Username already exists.");
+        }
+        String finalUserId = (userId == null || userId.isBlank()) ? java.util.UUID.randomUUID().toString() : userId;
+        if (userRepository.existsByUserId(finalUserId)) {
+            throw new IllegalStateException("User ID already exists.");
+        }
+        if (!PasswordUtils.isPasswordStrong(password)) {
+            throw new IllegalArgumentException("Password is too weak.");
+        }
+
+        String hash = PasswordUtils.hashPassword(password);
+        User user = new User(finalUserId, username, email, fullName);
+        user.setPhoneNumber(phoneNumber);
+        user.setPasswordHash(hash);
+        user.setUserType(User.UserType.REGULAR);
+        return userRepository.save(user);
+    }
+
+    /**
+     * Delete a user (admin only). Admin cannot delete themself.
+     */
+    public void deleteUser(String targetUserId, String adminId) {
+        logger.info("Delete user called. target: {}, by admin: {}", targetUserId, adminId);
+        if (targetUserId == null || targetUserId.isBlank()) {
+            throw new IllegalArgumentException("Target user ID cannot be empty");
+        }
+        if (adminId == null || adminId.isBlank()) {
+            throw new IllegalArgumentException("Admin ID cannot be empty");
+        }
+
+        User admin = userRepository.findByUserId(adminId)
+                .orElseThrow(() -> new IllegalArgumentException("Admin not found"));
+        if (!admin.isAdmin()) {
+            throw new IllegalStateException("Only admin can delete users");
+        }
+        if (adminId.equals(targetUserId)) {
+            throw new IllegalStateException("Admin cannot delete themselves");
+        }
+
+        // Ensure target exists
+        userRepository.findByUserId(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        userRepository.deleteByUserId(targetUserId);
+    }
+
+    /**
+     * System-level stats. Currently includes user count only.
+     * Scroll-related stats will be added when ScrollService exposes them.
+     */
+    public java.util.Map<String, Object> getSystemStats() {
+        java.util.Map<String, Object> stats = new java.util.HashMap<>();
+        List<User> all = userRepository.findAll();
+        stats.put("totalUsers", all.size());
+        // Placeholders for future expansion
+        stats.put("totalScrolls", 0);
+        stats.put("totalDownloads", 0);
+        return stats;
+    }
+
+    /**
+     * Admin-only: get all users. Keeps existing getAllUsers() placeholder intact for tests.
+     */
+    public List<User> getAllUsersForAdmin(String adminId) {
+        logger.info("Get all users (admin) called by: {}", adminId);
+        if (adminId == null || adminId.isBlank()) {
+            throw new IllegalArgumentException("Admin ID cannot be empty");
+        }
+        User admin = userRepository.findByUserId(adminId)
+                .orElseThrow(() -> new IllegalArgumentException("Admin not found"));
+        if (!admin.isAdmin()) {
+            throw new IllegalStateException("Only admin can view all users");
+        }
+        return userRepository.findAll();
+    }
 }

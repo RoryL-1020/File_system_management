@@ -367,5 +367,47 @@ public class ScrollService {
         return results;
     }
 
+    // ==================== Admin Stats APIs - Rory ====================
+    /**
+     * Get statistics for a single scroll.
+     */
+    public java.util.Map<String, Object> getScrollStats(String scrollId) {
+        logger.info("Get scroll stats called: {}", scrollId);
+        Scroll scroll = scrollRepository.findById(scrollId)
+                .orElseThrow(() -> new IllegalArgumentException("Scroll not found with ID: " + scrollId));
+        java.util.Map<String, Object> stats = new java.util.HashMap<>();
+        stats.put("scrollId", scroll.getScrollId());
+        stats.put("scrollName", scroll.getScrollName());
+        stats.put("uploaderId", scroll.getUploaderId());
+        stats.put("uploadCount", scroll.getUploadCount());
+        stats.put("downloadCount", scroll.getDownloadCount());
+        stats.put("fileSize", scroll.getFileSize());
+        stats.put("uploadDate", scroll.getUploadDate());
+        stats.put("lastModified", scroll.getLastModified());
+        stats.put("filePath", scroll.getFilePath());
+        return stats;
+    }
+
+    /**
+     * Get statistics for all scrolls.
+     */
+    public java.util.List<java.util.Map<String, Object>> getAllScrollStats() {
+        logger.info("Get all scroll stats called");
+        java.util.List<Scroll> all = scrollRepository.findAll();
+        java.util.List<java.util.Map<String, Object>> list = new java.util.ArrayList<>();
+        for (Scroll s : all) {
+            java.util.Map<String, Object> m = new java.util.HashMap<>();
+            m.put("scrollId", s.getScrollId());
+            m.put("scrollName", s.getScrollName());
+            m.put("uploaderId", s.getUploaderId());
+            m.put("uploadCount", s.getUploadCount());
+            m.put("downloadCount", s.getDownloadCount());
+            m.put("fileSize", s.getFileSize());
+            m.put("uploadDate", s.getUploadDate());
+            m.put("lastModified", s.getLastModified());
+            list.add(m);
+        }
+        return list;
+    }
 }
 

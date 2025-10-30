@@ -73,11 +73,22 @@ public class MainController {
             // 给user1创建一些scrolls，方便测试编辑和删除功能
             createTestScrollsWithData(user1, user2);
             
+            // 创建一个Admin测试账户
+            User admin = userService.createAdminUser(
+                "admin",
+                "Admin123!",
+                "admin@vsas.com",
+                "0400000000",
+                "System Administrator",
+                "admin-001"
+            );
+
             logger.info("Test accounts and scrolls created successfully");
             // 在控制台显示测试账户信息，方便测试的时候直接看到
             System.out.println("\n[SYSTEM] Test accounts created:");
             System.out.println("  Username: testuser1 | Password: Password123!");
             System.out.println("  Username: testuser2 | Password: SecurePass456#");
+            System.out.println("  Admin   : admin     | Password: Admin123!   ");
         } catch (Exception e) {
             logger.error("Failed to create test accounts: {}", e.getMessage());
         }

@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -616,6 +615,40 @@ class ScrollServiceTest {
         
         // Assert
         assertTrue(results.isEmpty());
+    }
+
+    // ==================== Admin Stats Tests - Rory ====================
+    @Test
+    void testGetScrollStats() {
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+
+        java.util.Map<String, Object> stats = scrollService.getScrollStats(SCROLL_ID);
+
+        assertEquals(SCROLL_ID, stats.get("scrollId"));
+        assertEquals("Test Scroll", stats.get("scrollName"));
+        assertEquals(TEST_USER_ID, stats.get("uploaderId"));
+        verify(scrollRepository).findById(SCROLL_ID);
+    }
+
+    @Test
+    void testGetScrollStatsNotFound() {
+        when(scrollRepository.findById("missing")).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> scrollService.getScrollStats("missing"));
+    }
+
+    @Test
+    void testGetAllScrollStats() {
+        Scroll s1 = testScroll;
+        Scroll s2 = new Scroll("id-2", "Another", "u2", "/path/2");
+        s2.setFileSize(200);
+        s2.setUploadDate(LocalDateTime.now());
+        s2.setLastModified(LocalDateTime.now());
+
+        when(scrollRepository.findAll()).thenReturn(Arrays.asList(s1, s2));
+
+        List<java.util.Map<String, Object>> list = scrollService.getAllScrollStats();
+        assertEquals(2, list.size());
+        verify(scrollRepository).findAll();
     }
 }
 
