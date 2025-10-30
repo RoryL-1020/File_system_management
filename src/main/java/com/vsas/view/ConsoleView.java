@@ -27,12 +27,12 @@ public class ConsoleView implements MainView {
         this.scanner = new Scanner(System.in);
         this.running = true;
     }
-    
+
     // 设置ScrollService - 从MainController注入进来的
     public void setScrollService(ScrollService scrollService) {
         this.scrollService = scrollService;
     }
-    
+
     // 设置UserService - 从MainController注入进来的
     public void setUserService(UserService userService) {
         this.userService = userService;
@@ -384,229 +384,229 @@ public class ConsoleView implements MainView {
     }
 
     // ========== Guest: View Scrolls ==========
-private void viewScrollsAsGuest() {
-    System.out.println("\n=== View Scrolls (Guest Mode) ===");
+    private void viewScrollsAsGuest() {
+        System.out.println("\n=== View Scrolls (Guest Mode) ===");
 
-    if (scrollService == null) {
-        showError("Scroll service not available.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
-    }
-
-    List<Scroll> scrolls = scrollService.getAllScrolls();
-
-    if (scrolls.isEmpty()) {
-        System.out.println("No scrolls available. Please check back later.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
-    }
-
-    printScrollTableHeader();
-    int i = 1;
-    for (Scroll s : scrolls) {
-        System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
-                i++,
-                truncate(nz(s.getScrollId()), 18),
-                truncate(nz(s.getScrollName()), 23),
-                humanSize(s.getFileSize()),
-                s.getDownloadCount(),
-                s.getUploadCount(),
-                s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
-                truncate(nz(s.getUploaderId()), 10));
-    }
-    printScrollTableFooter();
-
-    System.out.println("\n[INFO] As a guest, you can only preview scrolls (no download)");
-    System.out.println("\nOptions:");
-    System.out.println("1. Preview a scroll");
-    System.out.println("2. Return to menu");
-    System.out.print("Select option: ");
-    
-    String choice = scanner.nextLine().trim();
-    if ("1".equals(choice)) {
-        previewFromList(scrolls, true);
-    }
-}
-
-// ========== Logged-in: View Scrolls ==========
-private void viewScrolls() {
-    System.out.println("\n=== View Scrolls ===");
-
-    if (scrollService == null) {
-        showError("Scroll service not available.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
-    }
-
-    // 登录/访客检查
-    if (currentUser == null) {
-        showError("Please login first.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
-    }
-
-    List<Scroll> scrolls = scrollService.getAllScrolls();
-    if (scrolls.isEmpty()) {
-        System.out.println("No scrolls available yet.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
-    }
-
-    printScrollTableHeader();
-    int i = 1;
-    for (Scroll s : scrolls) {
-        boolean mine = currentUser.getUserId() != null
-                && currentUser.getUserId().equals(s.getUploaderId());
-        String name = truncate(nz(s.getScrollName()), 20) + (mine ? " (mine)" : "");
-        System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
-                i++,
-                truncate(nz(s.getScrollId()), 18),
-                name,
-                humanSize(s.getFileSize()),
-                s.getDownloadCount(),
-                s.getUploadCount(),
-                s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
-                truncate(nz(s.getUploaderId()), 10));
-    }
-    printScrollTableFooter();
-    
-    // 显示统计摘要
-    System.out.printf("\nTotal Scrolls: %d | Your Scrolls: %d%n", 
-        scrolls.size(), 
-        (int) scrolls.stream().filter(s -> currentUser.getUserId() != null 
-            && currentUser.getUserId().equals(s.getUploaderId())).count());
-
-    // 交互选项菜单
-    System.out.println("\nOptions:");
-    System.out.println("1. Preview a scroll");
-    System.out.println("2. Download a scroll");
-    System.out.println("3. Search/Filter scrolls");
-    System.out.println("4. Return to menu");
-    System.out.print("Select option: ");
-    
-    String choice = scanner.nextLine().trim();
-    switch (choice) {
-        case "1":
-            previewScrollFromList(scrolls);
-            break;
-        case "2":
-            downloadScrollFromList(scrolls);
-            break;
-        case "3":
-            searchScrollsUI();
-            break;
-        case "4":
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
             return;
-        default:
-            showError("Invalid option");
+        }
+
+        List<Scroll> scrolls = scrollService.getAllScrolls();
+
+        if (scrolls.isEmpty()) {
+            System.out.println("No scrolls available. Please check back later.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        printScrollTableHeader();
+        int i = 1;
+        for (Scroll s : scrolls) {
+            System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
+                    i++,
+                    truncate(nz(s.getScrollId()), 18),
+                    truncate(nz(s.getScrollName()), 23),
+                    humanSize(s.getFileSize()),
+                    s.getDownloadCount(),
+                    s.getUploadCount(),
+                    s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
+                    truncate(nz(s.getUploaderId()), 10));
+        }
+        printScrollTableFooter();
+
+        System.out.println("\n[INFO] As a guest, you can only preview scrolls (no download)");
+        System.out.println("\nOptions:");
+        System.out.println("1. Preview a scroll");
+        System.out.println("2. Return to menu");
+        System.out.print("Select option: ");
+
+        String choice = scanner.nextLine().trim();
+        if ("1".equals(choice)) {
+            previewFromList(scrolls, true);
+        }
     }
-}
 
-// ========== Upload Scroll ==========
-private void uploadScroll() {
-    System.out.println("\n=== Upload Scroll ===");
+    // ========== Logged-in: View Scrolls ==========
+    private void viewScrolls() {
+        System.out.println("\n=== View Scrolls ===");
 
-    if (scrollService == null) {
-        showError("Scroll service not available.");
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        // 登录/访客检查
+        if (currentUser == null) {
+            showError("Please login first.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        List<Scroll> scrolls = scrollService.getAllScrolls();
+        if (scrolls.isEmpty()) {
+            System.out.println("No scrolls available yet.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        printScrollTableHeader();
+        int i = 1;
+        for (Scroll s : scrolls) {
+            boolean mine = currentUser.getUserId() != null
+                    && currentUser.getUserId().equals(s.getUploaderId());
+            String name = truncate(nz(s.getScrollName()), 20) + (mine ? " (mine)" : "");
+            System.out.printf("%-3d %-20s %-25s %-10s %-11d %-11d %-19s %-12s%n",
+                    i++,
+                    truncate(nz(s.getScrollId()), 18),
+                    name,
+                    humanSize(s.getFileSize()),
+                    s.getDownloadCount(),
+                    s.getUploadCount(),
+                    s.getUploadDate() != null ? s.getUploadDate().format(DATE_FORMATTER) : "N/A",
+                    truncate(nz(s.getUploaderId()), 10));
+        }
+        printScrollTableFooter();
+
+        // 显示统计摘要
+        System.out.printf("\nTotal Scrolls: %d | Your Scrolls: %d%n",
+                scrolls.size(),
+                (int) scrolls.stream().filter(s -> currentUser.getUserId() != null
+                        && currentUser.getUserId().equals(s.getUploaderId())).count());
+
+        // 交互选项菜单
+        System.out.println("\nOptions:");
+        System.out.println("1. Preview a scroll");
+        System.out.println("2. Download a scroll");
+        System.out.println("3. Search/Filter scrolls");
+        System.out.println("4. Return to menu");
+        System.out.print("Select option: ");
+
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1":
+                previewScrollFromList(scrolls);
+                break;
+            case "2":
+                downloadScrollFromList(scrolls);
+                break;
+            case "3":
+                searchScrollsUI();
+                break;
+            case "4":
+                return;
+            default:
+                showError("Invalid option");
+        }
+    }
+
+    // ========== Upload Scroll ==========
+    private void uploadScroll() {
+        System.out.println("\n=== Upload Scroll ===");
+
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        // 必须登录（不是访客）
+        if (currentUser == null || currentUser.getUserId() == null) {
+            showError("You must be logged in to upload a scroll.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        // 输入名称（必填）
+        System.out.print("Enter scroll name: ");
+        String name = scanner.nextLine().trim();
+        if (name.isEmpty()) {
+            showError("Scroll name cannot be empty.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        // 输入“文件路径”（这里先作为元数据占位，不做真实IO）
+        System.out.print("Enter file path (metadata only for now): ");
+        String path = scanner.nextLine().trim();
+        if (path.isEmpty()) {
+            path = "/virtual/storage/" + name.replaceAll("\\s+", "_");
+        }
+
+        // 输入文件大小（数字，>=0）
+        Long size = readNonNegativeLong("Enter file size in bytes (e.g. 2048): ");
+        if (size == null) {
+            showError("Invalid file size.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+
+        try {
+            scrollService.uploadScroll(name, currentUser.getUserId(), path, size);
+            showMessage("Upload successful!");
+        } catch (IllegalArgumentException ex) {
+            showError("Upload failed: " + ex.getMessage());
+        } catch (Exception ex) {
+            showError("Upload failed: " + ex.getMessage());
+        }
+
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
-        return;
     }
 
-    // 必须登录（不是访客）
-    if (currentUser == null || currentUser.getUserId() == null) {
-        showError("You must be logged in to upload a scroll.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
+    // ========== Helpers ==========
+    private void printScrollTableHeader() {
+        System.out.printf("%-3s %-20s %-25s %-10s %-11s %-11s %-19s %-12s%n",
+                "#", "Scroll ID", "Scroll Name", "Size", "Downloads", "Uploads", "Upload Date", "Uploader");
+        System.out.println("---------------------------------------------------------------------------------------------------------------------");
     }
 
-    // 输入名称（必填）
-    System.out.print("Enter scroll name: ");
-    String name = scanner.nextLine().trim();
-    if (name.isEmpty()) {
-        showError("Scroll name cannot be empty.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
+    private void printScrollTableFooter() {
+        System.out.println("---------------------------------------------------------------------------------------------------------------------");
     }
 
-    // 输入“文件路径”（这里先作为元数据占位，不做真实IO）
-    System.out.print("Enter file path (metadata only for now): ");
-    String path = scanner.nextLine().trim();
-    if (path.isEmpty()) {
-        path = "/virtual/storage/" + name.replaceAll("\\s+", "_");
+    private String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, Math.max(0, max - 1)) + "…";
     }
 
-    // 输入文件大小（数字，>=0）
-    Long size = readNonNegativeLong("Enter file size in bytes (e.g. 2048): ");
-    if (size == null) {
-        showError("Invalid file size.");
-        System.out.println("\nPress Enter to return...");
-        scanner.nextLine();
-        return;
+    private String nz(String s) {
+        return (s == null || s.isEmpty()) ? "N/A" : s;
     }
 
-    try {
-        scrollService.uploadScroll(name, currentUser.getUserId(), path, size);
-        showMessage("Upload successful!");
-    } catch (IllegalArgumentException ex) {
-        showError("Upload failed: " + ex.getMessage());
-    } catch (Exception ex) {
-        showError("Upload failed: " + ex.getMessage());
+    private String humanSize(long bytes) {
+        if (bytes < 0) return "N/A";
+        if (bytes < 1024) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024) return String.format("%.1f KB", kb);
+        double mb = kb / 1024.0;
+        if (mb < 1024) return String.format("%.1f MB", mb);
+        double gb = mb / 1024.0;
+        return String.format("%.2f GB", gb);
     }
 
-    System.out.println("\nPress Enter to return...");
-    scanner.nextLine();
-}
-
-// ========== Helpers ==========
-private void printScrollTableHeader() {
-    System.out.printf("%-3s %-20s %-25s %-10s %-11s %-11s %-19s %-12s%n",
-            "#", "Scroll ID", "Scroll Name", "Size", "Downloads", "Uploads", "Upload Date", "Uploader");
-    System.out.println("---------------------------------------------------------------------------------------------------------------------");
-}
-
-private void printScrollTableFooter() {
-    System.out.println("---------------------------------------------------------------------------------------------------------------------");
-}
-
-private String truncate(String s, int max) {
-    if (s == null) return "";
-    return s.length() <= max ? s : s.substring(0, Math.max(0, max - 1)) + "…";
-}
-
-private String nz(String s) {
-    return (s == null || s.isEmpty()) ? "N/A" : s;
-}
-
-private String humanSize(long bytes) {
-    if (bytes < 0) return "N/A";
-    if (bytes < 1024) return bytes + " B";
-    double kb = bytes / 1024.0;
-    if (kb < 1024) return String.format("%.1f KB", kb);
-    double mb = kb / 1024.0;
-    if (mb < 1024) return String.format("%.1f MB", mb);
-    double gb = mb / 1024.0;
-    return String.format("%.2f GB", gb);
-}
-
-private Long readNonNegativeLong(String prompt) {
-    System.out.print(prompt);
-    String in = scanner.nextLine().trim();
-    try {
-        long v = Long.parseLong(in);
-        if (v < 0) return null;
-        return v;
-    } catch (NumberFormatException e) {
-        return null;
+    private Long readNonNegativeLong(String prompt) {
+        System.out.print(prompt);
+        String in = scanner.nextLine().trim();
+        try {
+            long v = Long.parseLong(in);
+            if (v < 0) return null;
+            return v;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
-}
 
     // "My Scrolls" 页面 - 显示当前用户上传的所有scrolls
     // 这里可以进行编辑和删除操作
@@ -616,17 +616,17 @@ private Long readNonNegativeLong(String prompt) {
             showError("Scroll service not available");
             return;
         }
-        
+
         // 检查用户是否登录
         if (currentUser == null || currentUser.getUserId() == null) {
             showError("You must be logged in to view your scrolls");
             return;
         }
-        
+
         System.out.println("\n=== My Scrolls ===");
         // 获取当前用户的所有scrolls
         List<Scroll> myScrolls = scrollService.getScrollsByUploader(currentUser.getUserId());
-        
+
         // 如果用户还没上传过scroll
         if (myScrolls.isEmpty()) {
             System.out.println("You haven't uploaded any scrolls yet.");
@@ -634,7 +634,7 @@ private Long readNonNegativeLong(String prompt) {
             scanner.nextLine();
             return;
         }
-        
+
         // 显示用户的scrolls，用循环遍历
         System.out.println("\nYour Scrolls:");
         for (int i = 0; i < myScrolls.size(); i++) {
@@ -646,14 +646,14 @@ private Long readNonNegativeLong(String prompt) {
             System.out.printf("   Downloads: %d%n", scroll.getDownloadCount());
             System.out.println();
         }
-        
+
         // 显示操作选项 - 可以编辑或删除
         System.out.println("\nOptions:");
         System.out.println("1. Edit a scroll");
         System.out.println("2. Delete a scroll");
         System.out.println("3. Return to main menu");
         System.out.print("Select option: ");
-        
+
         String choice = scanner.nextLine().trim();
         switch (choice) {
             case "1":
@@ -668,13 +668,13 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid option");
         }
     }
-    
+
     // ========== 编辑scroll功能 - Kaffa实现的 ==========
     // 从列表选择要编辑的scroll
     private void editScrollFromList(List<Scroll> scrolls) {
         System.out.print("\nEnter scroll number to edit (or 0 to cancel): ");
         String input = scanner.nextLine().trim();
-        
+
         try {
             int choice = Integer.parseInt(input);
             if (choice == 0) {
@@ -685,7 +685,7 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid scroll number");
                 return;
             }
-            
+
             // 从列表中获取对应的scroll（注意：列表是从1开始，数组是从0开始）
             Scroll scroll = scrolls.get(choice - 1);
             editScroll(scroll);
@@ -693,20 +693,20 @@ private Long readNonNegativeLong(String prompt) {
             showError("Please enter a valid number");  // 输入的不是数字
         }
     }
-    
+
     // 实际执行编辑操作
     private void editScroll(Scroll scroll) {
         System.out.println("\n=== Edit Scroll ===");
         System.out.printf("Current name: %s%n", scroll.getScrollName());
         System.out.print("Enter new name (or press Enter to keep current): ");
         String newName = scanner.nextLine().trim();
-        
+
         // 如果用户直接按Enter，就不修改
         if (newName.isEmpty()) {
             showMessage("Edit cancelled - no changes made");
             return;
         }
-        
+
         // 调用service层更新scroll
         try {
             scrollService.updateScroll(scroll.getScrollId(), newName, currentUser.getUserId());
@@ -719,13 +719,13 @@ private Long readNonNegativeLong(String prompt) {
             showError("Failed to update scroll: " + e.getMessage());  // 其他错误
         }
     }
-    
+
     // ========== 删除scroll功能 - Kaffa实现的 ==========
     // 从列表选择要删除的scroll
     private void deleteScrollFromList(List<Scroll> scrolls) {
         System.out.print("\nEnter scroll number to delete (or 0 to cancel): ");
         String input = scanner.nextLine().trim();
-        
+
         try {
             int choice = Integer.parseInt(input);
             if (choice == 0) {
@@ -736,7 +736,7 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid scroll number");
                 return;
             }
-            
+
             // 获取要删除的scroll
             Scroll scroll = scrolls.get(choice - 1);
             deleteScroll(scroll);
@@ -744,7 +744,7 @@ private Long readNonNegativeLong(String prompt) {
             showError("Please enter a valid number");
         }
     }
-    
+
     // 执行删除操作 - 重要：要先确认！
     private void deleteScroll(Scroll scroll) {
         System.out.println("\n=== Delete Scroll ===");
@@ -752,13 +752,13 @@ private Long readNonNegativeLong(String prompt) {
         System.out.printf("ID: %s%n", scroll.getScrollId());
         System.out.print("\nAre you sure you want to delete this scroll? (yes/no): ");
         String confirmation = scanner.nextLine().trim();
-        
+
         // 只有输入yes才删除，其他输入都算取消
         if (!confirmation.equalsIgnoreCase("yes")) {
             showMessage("Deletion cancelled");
             return;
         }
-        
+
         // 调用service删除
         try {
             scrollService.deleteScroll(scroll.getScrollId(), currentUser.getUserId());
@@ -775,21 +775,21 @@ private Long readNonNegativeLong(String prompt) {
     // ==================== US-012: My Profile - Kaffa ====================
     private void myProfile() {
         System.out.println("\n=== My Profile ===");
-    
+
         if (currentUser == null || currentUser.getUserId() == null) {
             showError("You must be logged in to view your profile.");
             System.out.println("Press Enter to return...");
             scanner.nextLine();
             return;
         }
-        
+
         if (userService == null) {
             showError("User service not available.");
             System.out.println("Press Enter to return...");
             scanner.nextLine();
             return;
         }
-    
+
         // 显示当前用户信息
         System.out.println("\nCurrent Information:");
         System.out.println("Full Name   : " + nz(currentUser.getFullName()));
@@ -798,7 +798,7 @@ private Long readNonNegativeLong(String prompt) {
         System.out.println("Phone       : " + nz(currentUser.getPhoneNumber()));
         System.out.println("User ID     : " + nz(currentUser.getUserId()));
         System.out.println("User Type   : " + nz(String.valueOf(currentUser.getUserType())));
-    
+
         // 显示更新选项菜单
         System.out.println("\nUpdate Options:");
         System.out.println("1. Change Password");
@@ -807,7 +807,7 @@ private Long readNonNegativeLong(String prompt) {
         System.out.println("4. Change Full Name");
         System.out.println("5. Return to Main Menu");
         System.out.print("Select option: ");
-    
+
         String choice = scanner.nextLine().trim();
         switch (choice) {
             case "1":
@@ -828,32 +828,32 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid option");
         }
     }
-    
+
     // ========== US-012: 修改密码界面 ==========
     private void updatePasswordUI() {
         System.out.println("\n=== Change Password ===");
-        
+
         // 输入旧密码
         String oldPassword = InputUtils.readPassword(scanner, "Enter current password: ");
         if (oldPassword.isBlank()) {
             showError("Password cannot be empty");
             return;
         }
-        
+
         // 输入新密码
         String newPassword = InputUtils.readPassword(scanner, "Enter new password: ");
         if (newPassword.isBlank()) {
             showError("Password cannot be empty");
             return;
         }
-        
+
         // 确认新密码
         String confirmPassword = InputUtils.readPassword(scanner, "Confirm new password: ");
         if (!newPassword.equals(confirmPassword)) {
             showError("Passwords do not match");
             return;
         }
-        
+
         // 调用service更新密码
         try {
             userService.updatePassword(currentUser.getUserId(), oldPassword, newPassword);
@@ -863,31 +863,31 @@ private Long readNonNegativeLong(String prompt) {
         } catch (Exception e) {
             showError("Failed to change password: " + e.getMessage());
         }
-        
+
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
     }
-    
+
     // ========== US-012: 修改邮箱界面 ==========
     private void updateEmailUI() {
         System.out.println("\n=== Change Email ===");
         System.out.println("Current email: " + nz(currentUser.getEmail()));
-        
+
         // 输入新邮箱
         System.out.print("Enter new email: ");
         String newEmail = scanner.nextLine().trim();
-        
+
         if (newEmail.isEmpty()) {
             showError("Email cannot be empty");
             return;
         }
-        
+
         // 验证邮箱格式
         if (!ValidationUtils.isValidEmail(newEmail)) {
             showError("Invalid email format. Example: name@example.com");
             return;
         }
-        
+
         // 调用service更新邮箱
         try {
             User updated = userService.updateEmail(currentUser.getUserId(), newEmail);
@@ -902,31 +902,31 @@ private Long readNonNegativeLong(String prompt) {
         } catch (Exception e) {
             showError("Failed to change email: " + e.getMessage());
         }
-        
+
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
     }
-    
+
     // ========== US-012: 修改电话界面 ==========
     private void updatePhoneUI() {
         System.out.println("\n=== Change Phone ===");
         System.out.println("Current phone: " + nz(currentUser.getPhoneNumber()));
-        
+
         // 输入新电话
         System.out.print("Enter new phone: ");
         String newPhone = scanner.nextLine().trim();
-        
+
         if (newPhone.isEmpty()) {
             showError("Phone cannot be empty");
             return;
         }
-        
+
         // 验证电话格式
         if (!ValidationUtils.isValidPhone(newPhone)) {
             showError("Invalid phone format");
             return;
         }
-        
+
         // 调用service更新电话
         try {
             User updated = userService.updatePhone(currentUser.getUserId(), newPhone);
@@ -939,25 +939,25 @@ private Long readNonNegativeLong(String prompt) {
         } catch (Exception e) {
             showError("Failed to change phone: " + e.getMessage());
         }
-        
+
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
     }
-    
+
     // ========== US-012: 修改姓名界面 ==========
     private void updateFullNameUI() {
         System.out.println("\n=== Change Full Name ===");
         System.out.println("Current name: " + nz(currentUser.getFullName()));
-        
+
         // 输入新姓名
         System.out.print("Enter new full name: ");
         String newFullName = scanner.nextLine().trim();
-        
+
         if (newFullName.isEmpty()) {
             showError("Full name cannot be empty");
             return;
         }
-        
+
         // 调用service更新姓名
         try {
             User updated = userService.updateFullName(currentUser.getUserId(), newFullName);
@@ -970,7 +970,7 @@ private Long readNonNegativeLong(String prompt) {
         } catch (Exception e) {
             showError("Failed to change full name: " + e.getMessage());
         }
-        
+
         System.out.println("\nPress Enter to return...");
         scanner.nextLine();
     }
@@ -1017,7 +1017,7 @@ private Long readNonNegativeLong(String prompt) {
             scanner.nextLine();
         }
     }
-    
+
     // ========== 预览功能 - 登录用户版本 ==========
     private void previewScrollFromList(List<Scroll> scrolls) {
         if (scrolls == null || scrolls.isEmpty()) {
@@ -1027,7 +1027,7 @@ private Long readNonNegativeLong(String prompt) {
 
         System.out.print("\nEnter scroll number to preview (or 0 to cancel): ");
         String input = scanner.nextLine().trim();
-        
+
         if ("0".equals(input)) {
             return;
         }
@@ -1038,17 +1038,17 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid scroll number.");
                 return;
             }
-            
+
             Scroll chosen = scrolls.get(idx);
             displayScrollPreview(chosen);
-            
+
             System.out.print("\nPress Enter to return...");
             scanner.nextLine();
         } catch (NumberFormatException e) {
             showError("Please enter a valid number.");
         }
     }
-    
+
     // ========== 显示Scroll预览 - 通用方法 ==========
     private void displayScrollPreview(Scroll scroll) {
         System.out.println("\n=== SCROLL PREVIEW ===");
@@ -1061,7 +1061,7 @@ private Long readNonNegativeLong(String prompt) {
         System.out.println("Download Count : " + scroll.getDownloadCount());
         System.out.println("Upload Count   : " + scroll.getUploadCount());
         System.out.println("File Path      : " + scroll.getFilePath());
-        
+
         // 显示文件内容预览（如果文件存在）
         try {
             Path filePath = Path.of(scroll.getFilePath());
@@ -1069,7 +1069,7 @@ private Long readNonNegativeLong(String prompt) {
                 System.out.println("\nFile Content Preview (first 512 bytes):");
                 byte[] content = Files.readAllBytes(filePath);
                 int previewLength = Math.min(512, content.length);
-                
+
                 // 尝试以文本方式显示
                 String preview = new String(content, 0, previewLength);
                 if (preview.length() > 0) {
@@ -1092,10 +1092,17 @@ private Long readNonNegativeLong(String prompt) {
             System.out.println("\n[WARN] Could not read file content: " + e.getMessage());
         }
     }
-    
+
     // ========== 下载功能 - 为Leon预留 ==========
     // 这个功能将由Leon在Sprint 3实现（US-009）
+    // ==================== US-009: Download Scroll - Leon ====================
     private void downloadScrollFromList(List<Scroll> scrolls) {
+        // Guest 用户检查
+        if (currentUser == null || currentUser.isGuest()) {
+            showError("Guest users cannot download scrolls. Please login or register.");
+            return;
+        }
+
         if (scrolls == null || scrolls.isEmpty()) {
             showError("No scrolls available.");
             return;
@@ -1103,7 +1110,7 @@ private Long readNonNegativeLong(String prompt) {
 
         System.out.print("\nEnter scroll number to download (or 0 to cancel): ");
         String input = scanner.nextLine().trim();
-        
+
         if ("0".equals(input)) {
             return;
         }
@@ -1114,20 +1121,43 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid scroll number.");
                 return;
             }
-            
+
             Scroll chosen = scrolls.get(idx);
-            
-            // TODO: Leon实现 - US-009 Download功能
-            System.out.println("\n[INFO] Download functionality will be implemented by Leon in Sprint 3.");
-            System.out.println("Selected scroll: " + chosen.getScrollName());
-            System.out.println("Scroll ID: " + chosen.getScrollId());
-            System.out.println("\nThis will:");
-            System.out.println("1. Copy the file to your specified location");
-            System.out.println("2. Increment the download count");
-            System.out.println("3. Show download progress/success message");
-            
+
+            // 显示选中的 scroll 信息
+            System.out.println("\n=== Selected Scroll ===");
+            System.out.println("Name: " + chosen.getScrollName());
+            System.out.println("ID: " + chosen.getScrollId());
+            System.out.println("Size: " + humanSize(chosen.getFileSize()));
+
+            // 询问保存路径
+            System.out.print("\nEnter save location (or press Enter for 'downloads/'): ");
+            String targetPath = scanner.nextLine().trim();
+
+            if (targetPath.isEmpty()) {
+                targetPath = "downloads/";
+            }
+
+            // 调用 service 下载
+            try {
+                scrollService.downloadScroll(
+                        chosen.getScrollId(),
+                        currentUser.getUserId(),
+                        targetPath
+                );
+
+                showMessage("Download successful!");
+                System.out.println("Scroll ID: " + chosen.getScrollId());
+                System.out.println("Download location: " + targetPath);
+                System.out.println("New download count: " + (chosen.getDownloadCount() + 1));
+
+            } catch (Exception e) {
+                showError("Download failed: " + e.getMessage());
+            }
+
             System.out.print("\nPress Enter to return...");
             scanner.nextLine();
+
         } catch (NumberFormatException e) {
             showError("Please enter a valid number.");
         }
@@ -1151,35 +1181,35 @@ private Long readNonNegativeLong(String prompt) {
     public User getCurrentUser() {
         return currentUser;
     }
-    
+
     // ==================== US-010: Search Filters - Kaffa ====================
-    
+
     private void searchScrollsUI() {
         System.out.println("\n=== Search/Filter Scrolls ===");
-        
+
         if (scrollService == null) {
             showError("Scroll service not available.");
             return;
         }
-        
+
         // 收集搜索条件
         System.out.println("Enter search criteria (leave blank to skip):");
-        
+
         // 按名称搜索
         System.out.print("Scroll name (partial match): ");
         String scrollName = scanner.nextLine().trim();
         if (scrollName.isEmpty()) scrollName = null;
-        
+
         // 按ID搜索
         System.out.print("Scroll ID (exact match): ");
         String scrollId = scanner.nextLine().trim();
         if (scrollId.isEmpty()) scrollId = null;
-        
+
         // 按上传者搜索
         System.out.print("Uploader ID: ");
         String uploaderId = scanner.nextLine().trim();
         if (uploaderId.isEmpty()) uploaderId = null;
-        
+
         // 按日期范围搜索
         System.out.print("Upload date from (yyyy-MM-dd, leave blank to skip): ");
         String startDateStr = scanner.nextLine().trim();
@@ -1191,7 +1221,7 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid date format. Using no start date.");
             }
         }
-        
+
         System.out.print("Upload date to (yyyy-MM-dd, leave blank to skip): ");
         String endDateStr = scanner.nextLine().trim();
         java.time.LocalDateTime endDate = null;
@@ -1202,18 +1232,18 @@ private Long readNonNegativeLong(String prompt) {
                 showError("Invalid date format. Using no end date.");
             }
         }
-        
+
         // 执行搜索
         try {
             List<Scroll> results = scrollService.searchScrolls(scrollName, scrollId, uploaderId, startDate, endDate);
-            
+
             // 显示结果
             System.out.println("\n=== Search Results ===");
             if (results.isEmpty()) {
                 System.out.println("No scrolls found matching your criteria.");
             } else {
                 System.out.printf("Found %d scroll(s):%n%n", results.size());
-                
+
                 printScrollTableHeader();
                 int i = 1;
                 for (Scroll s : results) {
@@ -1235,7 +1265,7 @@ private Long readNonNegativeLong(String prompt) {
         } catch (Exception e) {
             showError("Search failed: " + e.getMessage());
         }
-        
+
         System.out.print("\nPress Enter to return...");
         scanner.nextLine();
     }
