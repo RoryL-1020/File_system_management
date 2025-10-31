@@ -5,6 +5,8 @@ import com.vsas.repository.UserRepository;
 import com.vsas.utils.PasswordUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -398,5 +400,84 @@ public class UserService {
             throw new IllegalStateException("Only admin can view all users");
         }
         return userRepository.findAll();
+    }
+
+    public User uploadAvatar(String userId, String imagePath) throws IOException {
+        logger.info("Upload avatar called for userId: {}", userId);
+
+        // 查找用户
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        // 上传头像 (AvatarUtils 会验证文件)
+        String avatarPath = com.vsas.utils.AvatarUtils.uploadAvatar(userId, imagePath);
+
+        // 更新用户头像路径
+        user.setAvatarPath(avatarPath);
+        user.setUpdatedAt(java.time.LocalDateTime.now());
+
+        // 保存更新
+        User updated = userRepository.update(user);
+        logger.info("Avatar uploaded successfully for userId: {}", userId);
+
+        return updated;
+    }
+
+
+    public String getAvatarInfo(String userId) {
+        logger.info("Get avatar info called for userId: {}", userId);
+
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        if (!user.hasAvatar()) {
+            return "No avatar set for this user.";
+        }
+
+        return com.vsas.utils.AvatarUtils.getAvatarInfo(user.getAvatarPath());
+    }
+
+
+    public String previewAvatar(String userId, int width, int height) {
+        logger.info("Preview avatar called for userId: {}", userId);
+
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        if (!user.hasAvatar()) {
+            return "No avatar to preview.";
+        }
+
+        return com.vsas.utils.AvatarUtils.generateAsciiArt(user.getAvatarPath(), width, height);
+    }
+
+
+    public User deleteAvatar(String userId) {
+        logger.info("Delete avatar called for userId: {}", userId);
+
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        if (user.hasAvatar()) {
+            // 删除文件
+            com.vsas.utils.AvatarUtils.deleteAvatar(user.getAvatarPath());
+
+            // 清除用户的头像路径
+            user.setAvatarPath(null);
+            user.setAvatarUpdatedAt(null);
+            user.setUpdatedAt(java.time.LocalDateTime.now());
+
+            user = userRepository.update(user);
+            logger.info("Avatar deleted successfully for userId: {}", userId);
+        }
+
+        return user;
+    }
+
+
+    public boolean hasAvatar(String userId) {
+        User user = userRepository.findByUserId(userId)
+                .orElse(null);
+        return user != null && user.hasAvatar();
     }
 }

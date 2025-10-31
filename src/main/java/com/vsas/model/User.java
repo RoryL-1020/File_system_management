@@ -12,6 +12,8 @@ public class User {
     private UserType userType;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String avatarPath;
+    private LocalDateTime avatarUpdatedAt;
 
     public enum UserType {
         GUEST,
@@ -114,5 +116,22 @@ public class User {
 
     public boolean isGuest() {
         return userType == UserType.GUEST;
+    }
+
+    public String getAvatarPath() { return avatarPath; }
+
+    public void setAvatarPath(String avatarPath) {
+        this.avatarPath = avatarPath;
+        this.avatarUpdatedAt = LocalDateTime.now();
+    }
+
+    public LocalDateTime getAvatarUpdatedAt() { return avatarUpdatedAt; }
+
+    public void setAvatarUpdatedAt(LocalDateTime avatarUpdatedAt)  {
+        this.avatarUpdatedAt = avatarUpdatedAt;
+    }
+
+    public boolean hasAvatar() {
+        return avatarPath != null && !avatarPath.isBlank();
     }
 }

@@ -799,13 +799,23 @@ public class ConsoleView implements MainView {
         System.out.println("User ID     : " + nz(currentUser.getUserId()));
         System.out.println("User Type   : " + nz(String.valueOf(currentUser.getUserType())));
 
+        if (currentUser.hasAvatar()) {
+            System.out.println("Avatar: Set");
+            System.out.println("Avatar Updated: " + currentUser.getAvatarUpdatedAt().format(DATE_FORMATTER));
+        } else {
+            System.out.println("Avatar: Not set");
+        }
+
         // 显示更新选项菜单
         System.out.println("\nUpdate Options:");
         System.out.println("1. Change Password");
         System.out.println("2. Change Email");
         System.out.println("3. Change Phone");
         System.out.println("4. Change Full Name");
-        System.out.println("5. Return to Main Menu");
+        System.out.println("5. Upload Avatar");
+        System.out.println("6. View Avatar");
+        System.out.println("7. Delete Avatar");
+        System.out.println("0. Return to Main Menu");
         System.out.print("Select option: ");
 
         String choice = scanner.nextLine().trim();
@@ -823,6 +833,15 @@ public class ConsoleView implements MainView {
                 updateFullNameUI();
                 break;
             case "5":
+                uploadAvatarUI();           // 新增!
+                break;
+            case "6":
+                viewAvatarUI();             // 新增!
+                break;
+            case "7":
+                deleteAvatarUI();           // 新增!
+                break;
+            case "0":
                 return;
             default:
                 showError("Invalid option");
@@ -1269,4 +1288,158 @@ public class ConsoleView implements MainView {
         System.out.print("\nPress Enter to return...");
         scanner.nextLine();
     }
+    private void uploadAvatarUI() {
+        System.out.println("\n=== Upload Avatar ===");
+
+        if (currentUser == null || currentUser.isGuest()) {
+            showError("Guest users cannot upload avatars");
+            return;
+        }
+
+        System.out.println("Supported formats: JPG, JPEG, PNG, GIF, BMP");
+        System.out.println("Maximum size: 5 MB");
+        System.out.println();
+
+        System.out.print("Enter image file path (or 0 to cancel): ");
+        String imagePath = scanner.nextLine().trim();
+
+        if ("0".equals(imagePath)) {
+            return;
+        }
+
+        if (imagePath.isEmpty()) {
+            showError("File path cannot be empty");
+            return;
+        }
+
+        try {
+            User updated = userService.uploadAvatar(currentUser.getUserId(), imagePath);
+
+
+            currentUser = updated;
+
+            showMessage("Avatar uploaded successfully!");
+            System.out.println("Avatar path: " + updated.getAvatarPath());
+
+            // 询问是否预览
+            System.out.print("\nPreview avatar now? (y/n): ");
+            String preview = scanner.nextLine().trim().toLowerCase();
+
+            if ("y".equals(preview) || "yes".equals(preview)) {
+                displayAvatarPreview();
+            }
+
+        } catch (IllegalArgumentException e) {
+            showError("Invalid image: " + e.getMessage());
+        } catch (java.io.IOException e) {
+            showError("Upload failed: " + e.getMessage());
+        }
+
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+
+    private void viewAvatarUI() {
+        System.out.println("\n=== View Avatar ===");
+
+        if (currentUser == null) {
+            showError("Not logged in");
+            return;
+        }
+
+        if (!currentUser.hasAvatar()) {
+            System.out.println("No avatar set.");
+            System.out.println("Choose option 5 in My Profile to upload an avatar.");
+            System.out.print("\nPress Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+
+        System.out.println("1. View Avatar Info");
+        System.out.println("2. Preview Avatar (ASCII Art)");
+        System.out.println("0. Back");
+        System.out.print("Select option: ");
+
+        String choice = scanner.nextLine().trim();
+
+        switch (choice) {
+            case "1":
+                displayAvatarInfo();
+                break;
+            case "2":
+                displayAvatarPreview();
+                break;
+            case "0":
+                return;
+            default:
+                showError("Invalid option");
+        }
+
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+
+    private void deleteAvatarUI() {
+        System.out.println("\n=== Delete Avatar ===");
+
+        if (currentUser == null || currentUser.isGuest()) {
+            showError("Guest users cannot delete avatars");
+            return;
+        }
+
+        if (!currentUser.hasAvatar()) {
+            System.out.println("No avatar to delete.");
+            System.out.print("\nPress Enter to continue...");
+            scanner.nextLine();
+            return;
+        }
+
+        System.out.print("Are you sure you want to delete your avatar? (yes/no): ");
+        String confirm = scanner.nextLine().trim().toLowerCase();
+
+        if ("yes".equals(confirm) || "y".equals(confirm)) {
+            try {
+                User updated = userService.deleteAvatar(currentUser.getUserId());
+                currentUser = updated;
+
+                showMessage("Avatar deleted successfully!");
+
+            } catch (Exception e) {
+                showError("Failed to delete avatar: " + e.getMessage());
+            }
+        } else {
+            System.out.println("Deletion cancelled.");
+        }
+
+        System.out.print("\nPress Enter to continue...");
+        scanner.nextLine();
+    }
+
+
+    private void displayAvatarInfo() {
+        try {
+            String info = userService.getAvatarInfo(currentUser.getUserId());
+            System.out.println("\n" + info);
+        } catch (Exception e) {
+            showError("Failed to get avatar info: " + e.getMessage());
+        }
+    }
+
+
+    private void displayAvatarPreview() {
+        System.out.println("\n=== Avatar Preview ===");
+
+        try {
+            // 生成 ASCII 艺术 (40 字符宽, 20 字符高)
+            String ascii = userService.previewAvatar(currentUser.getUserId(), 40, 20);
+            System.out.println(ascii);
+
+        } catch (Exception e) {
+            showError("Failed to preview avatar: " + e.getMessage());
+        }
+    }
+
+
 }
