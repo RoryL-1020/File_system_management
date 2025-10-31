@@ -18,6 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import org.mockito.ArgumentCaptor;
 
 class ScrollServiceTest {
 
@@ -649,6 +650,116 @@ class ScrollServiceTest {
         List<java.util.Map<String, Object>> list = scrollService.getAllScrollStats();
         assertEquals(2, list.size());
         verify(scrollRepository).findAll();
+    }
+
+
+    @Test
+    void testDownloadScrollSuccess(@TempDir Path tempDir) throws IOException {
+
+        Path sourceFile = tempDir.resolve("source-scroll.txt");
+        String content = "this is scroll content";
+        Files.writeString(sourceFile, content);
+
+
+        testScroll.setFilePath(sourceFile.toString());
+        int initialDownloadCount = testScroll.getDownloadCount();
+
+
+        Path targetFile = tempDir.resolve("downloaded-scroll.txt");
+
+
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+
+        // Act
+        scrollService.downloadScroll(SCROLL_ID, TEST_USER_ID, targetFile.toString());
+
+        // Assert
+
+        assertTrue(Files.exists(targetFile), "target file created");
+        assertEquals(content, Files.readString(targetFile), "file contents no match");
+
+
+        ArgumentCaptor<Scroll> scrollCaptor = ArgumentCaptor.forClass(Scroll.class);
+        verify(scrollRepository).save(scrollCaptor.capture());
+        assertEquals(initialDownloadCount + 1, scrollCaptor.getValue().getDownloadCount(), "dwnld count should increment");
+    }
+
+    @Test
+    void testDownloadScrollScrollNotFound() {
+        // Arrange
+        when(scrollRepository.findById("nonexistent-id")).thenReturn(Optional.empty());
+
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.downloadScroll("nonexistent-id", TEST_USER_ID, "/path/to/target");
+        });
+
+        assertTrue(exception.getMessage().contains("Scroll not found"));
+    }
+
+    @Test
+    void testDownloadScrollWithNullUserId() {
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.downloadScroll(SCROLL_ID, null, "/path/to/target");
+        });
+        assertEquals("User ID cannot be empty", exception.getMessage());
+    }
+
+    @Test
+    void testDownloadScrollWithBlankUserId() {
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.downloadScroll(SCROLL_ID, "  ", "/path/to/target");
+        });
+        assertEquals("User ID cannot be empty", exception.getMessage());
+    }
+
+    @Test
+    void testDownloadScrollWithBlankTargetPath() {
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            scrollService.downloadScroll(SCROLL_ID, TEST_USER_ID, "");
+        });
+        assertEquals("Target path cannot be empty", exception.getMessage());
+    }
+
+    @Test
+    void testDownloadScrollSourceFileDoesNotExist() {
+        // Arrange
+        testScroll.setFilePath("/an/none/exist/path.txt");
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+
+        // Act & Assert
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> {
+            scrollService.downloadScroll(SCROLL_ID, TEST_USER_ID, "/path/to/target");
+        });
+
+        assertTrue(exception.getMessage().contains("Source file does not exist"));
+    }
+
+    @Test
+    void testDownloadScrollTargetIsDirectory(@TempDir Path tempDir) throws IOException {
+        // Arrange
+
+        Path sourceFile = tempDir.resolve("my-file-name.txt");
+        Files.writeString(sourceFile, "content");
+        testScroll.setFilePath(sourceFile.toString());
+
+
+        Path targetDir = tempDir.resolve("target_directory");
+        Files.createDirectories(targetDir);
+
+        when(scrollRepository.findById(SCROLL_ID)).thenReturn(Optional.of(testScroll));
+
+        // Act
+
+        scrollService.downloadScroll(SCROLL_ID, TEST_USER_ID, targetDir.toString());
+
+        // Assert
+        Path expectedFile = targetDir.resolve("my-file-name.txt");
+        assertTrue(Files.exists(expectedFile), "file should be in target dir");
+        verify(scrollRepository).save(any(Scroll.class));
     }
 }
 
