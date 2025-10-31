@@ -67,10 +67,59 @@ public class ConsoleView implements MainView {
 
     @Override
     public void showRegistrationView() {
-        System.out.println("\n=== Registration ===");
-        System.out.println("(Registration functionality to be implemented by Scrum Master)");
-        System.out.println("Press Enter to return...");
-        scanner.nextLine();
+        System.out.println("\n=== Register ===");
+
+        // username
+        String username;
+        while (true) {
+            System.out.print("Username: ");
+            username = scanner.nextLine().trim();
+            if (!username.isEmpty()) break;
+            showError("Username cannot be empty.");
+        }
+
+        // password
+        String password;
+        while (true) {
+            password = InputUtils.readPassword(scanner, "Password: ");
+            if (!password.isBlank()) break;
+            showError("Password cannot be empty.");
+        }
+
+        // email
+        String email;
+        while (true) {
+            System.out.print("Email: ");
+            email = scanner.nextLine().trim();
+            if (ValidationUtils.isValidEmail(email)) break;
+            showError("Invalid email. Example: name@example.com");
+        }
+
+        // phone
+        String phone;
+        while (true) {
+            System.out.print("Phone: ");
+            phone = scanner.nextLine().trim();
+            if (ValidationUtils.isValidPhone(phone)) break;
+            showError("Invalid phone.");
+        }
+
+        // full name
+        System.out.print("Full name: ");
+        String fullName = scanner.nextLine().trim();
+
+        try {
+            User newUser = userService.register(
+                    username, password, email, phone, fullName,
+                    java.util.UUID.randomUUID().toString()
+            );
+            setCurrentUser(newUser);
+            showMessage("Registered successfully! Welcome, " +
+                    (newUser.getFullName() == null ? newUser.getUsername() : newUser.getFullName()));
+
+        } catch (Exception e) {
+            showError("Registration failed: " + e.getMessage());
+        }
     }
 
     @Override
