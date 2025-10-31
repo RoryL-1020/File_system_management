@@ -60,29 +60,8 @@ public class ConsoleView implements MainView {
     @Override
     public void showLoginView() {
         System.out.println("\n=== Login ===");
-        
-        if (userService == null) {
-            showError("User service not available. Please login through main menu.");
-            System.out.println("Press Enter to return...");
-            scanner.nextLine();
-            return;
-        }
-        
-        System.out.print("Username: ");
-        String username = scanner.nextLine().trim();
-        String password = InputUtils.readPassword(scanner, "Password: ");
-        
-        try {
-            User user = userService.login(username, password);
-            setCurrentUser(user);
-            showMessage("Login successful! Welcome, " + user.getFullName());
-            // After login, user will return to guest menu, but now they're logged in
-            // The display loop will detect they're not guest and show main menu
-        } catch (Exception e) {
-            showError("Login failed: " + e.getMessage());
-        }
-        
-        System.out.println("Press Enter to continue...");
+        System.out.println("(Login functionality to be implemented by Developer)");
+        System.out.println("Press Enter to return...");
         scanner.nextLine();
     }
 
