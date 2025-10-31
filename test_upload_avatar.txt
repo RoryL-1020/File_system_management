@@ -1,0 +1,27 @@
+测试流程：
+1. 登录
+testuser1
+Password123!
+
+2. 进入 My Profile
+4
+
+3. Upload Avatar
+5
+
+4. 输入图片路径（使用下面的示例）
+/Users/yuanzheluo/Desktop/some-image.jpg
+（或使用相对路径：./data/test-avatar.png）
+
+5. 选择是否预览
+y 或 n
+
+6. 返回
+Press Enter
+
+7. View Avatar 查看
+6
+1
+
+9. 退出
+0

@@ -1,10 +1,10 @@
 package com.vsas.view;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Scanner;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import com.vsas.model.Scroll;
 import com.vsas.model.User;
@@ -60,8 +60,29 @@ public class ConsoleView implements MainView {
     @Override
     public void showLoginView() {
         System.out.println("\n=== Login ===");
-        System.out.println("(Login functionality to be implemented by Developer)");
-        System.out.println("Press Enter to return...");
+        
+        if (userService == null) {
+            showError("User service not available. Please login through main menu.");
+            System.out.println("Press Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+        
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
+        
+        try {
+            User user = userService.login(username, password);
+            setCurrentUser(user);
+            showMessage("Login successful! Welcome, " + user.getFullName());
+            // After login, user will return to guest menu, but now they're logged in
+            // The display loop will detect they're not guest and show main menu
+        } catch (Exception e) {
+            showError("Login failed: " + e.getMessage());
+        }
+        
+        System.out.println("Press Enter to continue...");
         scanner.nextLine();
     }
 
@@ -294,6 +315,13 @@ public class ConsoleView implements MainView {
             return;
         }
         System.out.println("\n=== Add User (Admin) ===");
+        System.out.println("Password requirements:");
+        System.out.println("- At least 8 characters");
+        System.out.println("- Must contain uppercase letter (A-Z)");
+        System.out.println("- Must contain lowercase letter (a-z)");
+        System.out.println("- Must contain digit (0-9)");
+        System.out.println("- Must contain special character (!@#$%^&* etc.)");
+        System.out.println();
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
         String password = InputUtils.readPassword(scanner, "Password: ");
@@ -315,6 +343,13 @@ public class ConsoleView implements MainView {
         try {
             userService.createUserByAdmin(username, password, email, phone, fullName, java.util.UUID.randomUUID().toString(), currentUser.getUserId());
             showMessage("User created successfully.");
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage().contains("Password is too weak") || e.getMessage().contains("too weak")) {
+                showError("Failed to create user: Password is too weak.");
+                System.out.println("Please ensure the password meets all requirements listed above.");
+            } else {
+                showError("Failed to create user: " + e.getMessage());
+            }
         } catch (Exception e) {
             showError("Failed to create user: " + e.getMessage());
         }
@@ -364,6 +399,13 @@ public class ConsoleView implements MainView {
             return;
         }
         System.out.println("\n=== Create Admin Account ===");
+        System.out.println("Password requirements:");
+        System.out.println("- At least 8 characters");
+        System.out.println("- Must contain uppercase letter (A-Z)");
+        System.out.println("- Must contain lowercase letter (a-z)");
+        System.out.println("- Must contain digit (0-9)");
+        System.out.println("- Must contain special character (!@#$%^&* etc.)");
+        System.out.println();
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
         String password = InputUtils.readPassword(scanner, "Password: ");
@@ -385,6 +427,19 @@ public class ConsoleView implements MainView {
         try {
             userService.createAdminUser(username, password, email, phone, fullName, java.util.UUID.randomUUID().toString(), currentUser.getUserId());
             showMessage("Admin user created successfully.");
+            System.out.println("New admin account: " + username);
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage().contains("Password is too weak") || e.getMessage().contains("too weak")) {
+                showError("Failed to create admin user: Password is too weak.");
+                System.out.println("Please ensure the password meets all requirements listed above.");
+            } else if (e.getMessage().contains("already exists")) {
+                showError("Failed to create admin user: " + e.getMessage());
+                System.out.println("Username or User ID already exists. Please choose a different username.");
+            } else {
+                showError("Failed to create admin user: " + e.getMessage());
+            }
+        } catch (IllegalStateException e) {
+            showError("Failed to create admin user: " + e.getMessage());
         } catch (Exception e) {
             showError("Failed to create admin user: " + e.getMessage());
         }
@@ -1347,6 +1402,7 @@ public class ConsoleView implements MainView {
 
         System.out.println("Supported formats: JPG, JPEG, PNG, GIF, BMP");
         System.out.println("Maximum size: 5 MB");
+        System.out.println("Tip: Use absolute path (e.g., /Users/yourname/Pictures/image.jpg) or relative path from project root");
         System.out.println();
 
         System.out.print("Enter image file path (or 0 to cancel): ");
@@ -1358,6 +1414,17 @@ public class ConsoleView implements MainView {
 
         if (imagePath.isEmpty()) {
             showError("File path cannot be empty");
+            return;
+        }
+
+        // Check if file exists before attempting upload
+        java.nio.file.Path path = java.nio.file.Paths.get(imagePath);
+        if (!java.nio.file.Files.exists(path)) {
+            showError("File not found: " + imagePath);
+            System.out.println("Please check:");
+            System.out.println("1. File path is correct");
+            System.out.println("2. Use absolute path or relative path from project directory");
+            System.out.println("3. File extension is: jpg, jpeg, png, gif, or bmp");
             return;
         }
 
@@ -1380,8 +1447,13 @@ public class ConsoleView implements MainView {
 
         } catch (IllegalArgumentException e) {
             showError("Invalid image: " + e.getMessage());
+            System.out.println("Common issues:");
+            System.out.println("- File format not supported (must be JPG, JPEG, PNG, GIF, or BMP)");
+            System.out.println("- File too large (max 5 MB)");
+            System.out.println("- File path format incorrect");
         } catch (java.io.IOException e) {
             showError("Upload failed: " + e.getMessage());
+            System.out.println("Please check file permissions and try again");
         }
 
         System.out.print("\nPress Enter to continue...");

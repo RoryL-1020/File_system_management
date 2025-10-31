@@ -1,5 +1,11 @@
 package com.vsas.controller;
 
+import java.util.Scanner;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.vsas.model.Scroll;
 import com.vsas.model.User;
 import com.vsas.repository.InMemoryScrollRepository;
@@ -9,13 +15,8 @@ import com.vsas.repository.UserRepository;
 import com.vsas.service.ScrollService;
 import com.vsas.service.UserService;
 import com.vsas.utils.InputUtils;
-import com.vsas.view.ConsoleView;
 import com.vsas.utils.ValidationUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.Scanner;
-import java.util.*;
+import com.vsas.view.ConsoleView;
 
 public class MainController {
     private static final Logger logger = LoggerFactory.getLogger(MainController.class);
@@ -73,6 +74,19 @@ public class MainController {
             // 给user1创建一些scrolls，方便测试编辑和删除功能
             createTestScrollsWithData(user1, user2);
             
+            // 为 testuser1 设置一个测试头像（如果测试头像文件存在）
+            // 这样可以直接测试 View Avatar 功能
+            try {
+                java.nio.file.Path testAvatarPath = java.nio.file.Paths.get("data/test-avatar.png");
+                if (java.nio.file.Files.exists(testAvatarPath)) {
+                    userService.uploadAvatar(user1.getUserId(), testAvatarPath.toString());
+                    logger.info("Test avatar set for testuser1");
+                }
+            } catch (Exception e) {
+                logger.debug("Could not set test avatar for testuser1: {}", e.getMessage());
+                // 静默失败，不影响其他功能
+            }
+            
             // 创建一个Admin测试账户
             User admin = userService.createAdminUser(
                 "admin",
@@ -104,7 +118,7 @@ public class MainController {
                 "data/test-scroll1.txt", 
                 1024
             );
-            // 模拟一些下载次数
+            // 模拟一些下载次数 - scroll1已经在repository中，直接设置下载次数
             scroll1.setDownloadCount(5);
             
             Scroll scroll2 = scrollService.uploadScroll(
