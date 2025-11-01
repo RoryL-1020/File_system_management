@@ -25,60 +25,75 @@ import com.vsas.repository.ScrollRepository;
 // Scroll业务逻辑层 - 处理所有跟scroll相关的操作
 public class ScrollService {
     private static final Logger logger = LoggerFactory.getLogger(ScrollService.class);
-    private final ScrollRepository scrollRepository;  // 数据访问层
-    private static final String BASE_DIR = "data/scrolls";
-    private static final long MAX_BYTES = 10L * 1024 * 1024;
+    private final ScrollRepository scrollRepository;  // 数据访问层，负责存取数据
+    private static final String BASE_DIR = "data/scrolls";  // scrolls文件存储的根目录
+    private static final long MAX_BYTES = 10L * 1024 * 1024;  // 最大10MB，防止上传太大的文件
 
-    // 构造函数 - 依赖注入repository
+    // 构造函数 - 依赖注入repository，方便测试时mock
     public ScrollService(ScrollRepository scrollRepository) {
         this.scrollRepository = scrollRepository;
     }
 
     /**
-     * Upload a new scroll (Leon's task - placeholder for now)
+     * 确保用户有自己的目录来存scroll
+     * 每个用户的scrolls都放在单独的文件夹里，避免混乱
      */
-    //检查文件的工具方法
-
     private static Path ensureUserDir(String uploaderId) throws IOException{
         Path dir = Path.of(BASE_DIR, sanitize(uploaderId));
-        Files.createDirectories(dir);
+        Files.createDirectories(dir);  // 如果目录不存在就创建
         return dir;
-    }//ensure an existing valid path
+    }
 
+    /**
+     * 净化字符串 - 把特殊字符替换成下划线
+     * 防止用户输入奇怪的字符导致文件系统问题
+     */
     private  static String sanitize(String s) {
         return s.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 
+    /**
+     * 生成安全的文件名
+     * 在原文件名基础上加UUID，这样就不会覆盖同名文件了
+     */
     private static String safeFilename(String originalPath) {
         String name = Paths.get(originalPath).getFileName().toString();
-        name = sanitize(name);
-        if (name.isBlank()) name = "file";
+        name = sanitize(name);  // 先净化文件名
+        if (name.isBlank()) name = "file";  // 如果净化后是空的，给个默认名
         int dot = name.lastIndexOf('.');
-        String base = (dot > 0) ? name.substring(0, dot) : name;
-        String ext = (dot > 0) ? name.substring(dot) : "";
-        return base + "-" + UUID.randomUUID() + ext;
+        String base = (dot > 0) ? name.substring(0, dot) : name;  // 文件名部分
+        String ext = (dot > 0) ? name.substring(dot) : "";  // 扩展名部分
+        return base + "-" + UUID.randomUUID() + ext;  // 拼接成唯一的文件名
     }
 
+    /**
+     * 复制文件但限制大小
+     * 边复制边检查，超过限制就停止，防止恶意上传超大文件
+     */
     private static long copyWithLimit(InputStream in, Path dest, long maxBytes) throws IOException {
-        Files.createDirectories(dest.getParent());
+        Files.createDirectories(dest.getParent());  // 确保目标目录存在
         try (OutputStream out = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW)) {
-            byte[] buf = new byte[8192];
-            long total = 0;
+            byte[] buf = new byte[8192];  // 8KB缓冲区，一次读写8KB
+            long total = 0;  // 记录已复制的字节数
             int n;
-            while ((n = in.read(buf)) != -1) {
+            while ((n = in.read(buf)) != -1) {  // 一直读到文件末尾
                 total += n;
-                if (total > maxBytes) {
+                if (total > maxBytes) {  // 超过限制了，不能继续
                     throw new IOException("File is too large (> " + maxBytes + "bytes)");
                 }
-                out.write(buf, 0, n);
+                out.write(buf, 0, n);  // 写入目标文件
             }
-            return total;
+            return total;  // 返回实际复制的字节数
         }
     }
 
-
+    /**
+     * 上传scroll的核心功能
+     * 步骤：验证输入 -> 复制文件 -> 创建Scroll对象 -> 保存到数据库
+     */
     public Scroll uploadScroll(String scrollName, String uploaderId, String filePath, long ignoredFileSize) {
         logger.info("Upload scroll called for user: {}", uploaderId);
+        // 先验证所有必填参数 - 防御性编程
         if (scrollName == null || scrollName.isBlank()) throw new IllegalArgumentException("Scroll name cannot be empty");
         if (uploaderId == null || uploaderId.isBlank()) throw new IllegalArgumentException("Uploader ID cannot be empty");
         if (filePath == null || filePath.isBlank()) throw new IllegalArgumentException("File path cannot be empty");

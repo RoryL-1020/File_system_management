@@ -13,13 +13,14 @@ import com.vsas.repository.UserRepository;
 import com.vsas.utils.PasswordUtils;
 
 /**
- * Service class for user management operations
- * To be implemented by team members during Sprint 1
+ * 用户管理服务层
+ * 负责所有跟用户相关的业务逻辑：注册、登录、资料修改、头像管理等
  */
 public class UserService {
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
-    private UserRepository userRepository;
+    private UserRepository userRepository;  // 用户数据访问层
 
+    // 构造函数 - 注入repository，便于测试
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
@@ -28,49 +29,57 @@ public class UserService {
 
 
     /**
-     * Register a new user
-     * To be implemented by Scrum Master
+     * 注册新用户
+     * 流程：验证输入 -> 检查用户名是否重复 -> 检查密码强度 -> 加密密码 -> 保存用户
      */
     public User register(String username, String password, String email, 
                         String phoneNumber, String fullName, String userId) {
         logger.info("Registration method called for username: {}", username);
 
+        // 第一步：基本验证 - 用户名和密码不能为空
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Username and password cannot be empty.");
         }
+        // 第二步：检查用户名是否已被占用
         if (userRepository.existsByUsername(username)) {
             throw new IllegalStateException("Username already exists.");
         }
+        // 第三步：检查用户ID是否重复（理论上UUID不会重复，但还是检查一下）
         if (userRepository.existsByUserId(userId)) {
             throw new IllegalStateException("User ID already exists.");
         }
+        // 第四步：验证密码强度 - 太弱的密码不允许注册
         if (!PasswordUtils.isPasswordStrong(password)) {
             throw new IllegalArgumentException("Password is too weak.");
         }
 
+        // 第五步：加密密码 - 绝对不能明文存储！
         String hash = PasswordUtils.hashPassword(password);
         User user = new User(userId == null ? UUID.randomUUID().toString() : userId,
                 username, email, fullName);
         user.setPhoneNumber(phoneNumber);
-        user.setPasswordHash(hash);
+        user.setPasswordHash(hash);  // 只存储加密后的hash值
 
+        // 第六步：保存到数据库
         User saved = userRepository.save(user);
         logger.info("User {} registered successfully", username);
         return saved;
     }
 
     /**
-     * Login user with credentials
-     * To be implemented by Developer
+     * 用户登录验证
+     * 步骤：查找用户 -> 验证密码 -> 返回用户对象
      */
     public User login(String username, String password) {
         logger.info("Login attempt for username: {}", username);
 
+        // 先根据用户名找用户
         Optional<User> optionalUser = userRepository.findByUsername(username);
         if (optionalUser.isEmpty()) {
             throw new IllegalArgumentException("User not found.");
         }
 
+        // 验证密码是否匹配
         User user = optionalUser.get();
         if (!PasswordUtils.verifyPassword(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid credentials.");

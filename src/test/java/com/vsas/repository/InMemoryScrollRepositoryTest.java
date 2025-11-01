@@ -299,5 +299,62 @@ class InMemoryScrollRepositoryTest {
         // Assert
         assertTrue(results.isEmpty());
     }
+
+    // ==================== 额外的边界测试 - 提升覆盖率 ====================
+    
+    @Test
+    void testFindByScrollIdExactNullOrBlank() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        // Act
+        List<Scroll> nullResults = repository.findByScrollIdExact(null);
+        List<Scroll> blankResults = repository.findByScrollIdExact("");
+        
+        // Assert - 空ID应该返回空列表
+        assertTrue(nullResults.isEmpty(), "null ID应该返回空列表");
+        assertTrue(blankResults.isEmpty(), "空ID应该返回空列表");
+    }
+    
+    @Test
+    void testFindByScrollIdExactPartialMatch() {
+        // Arrange
+        repository.save(testScroll1);  // scroll1
+        repository.save(testScroll2);  // scroll2
+        
+        // Act - 精确匹配，不应该找到部分匹配
+        List<Scroll> results = repository.findByScrollIdExact("scroll");
+        
+        // Assert
+        assertTrue(results.isEmpty(), "部分匹配不应该找到结果");
+    }
+    
+    @Test
+    void testFindByUploadDateBetweenOnlyStartDate() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        java.time.LocalDateTime start = java.time.LocalDateTime.now().minusDays(1);
+        
+        // Act - 只提供开始日期，结束日期为null
+        List<Scroll> results = repository.findByUploadDateBetween(start, null);
+        
+        // Assert - 应该返回空列表（因为end为null）
+        assertTrue(results.isEmpty());
+    }
+    
+    @Test
+    void testFindByUploadDateBetweenOnlyEndDate() {
+        // Arrange
+        repository.save(testScroll1);
+        
+        java.time.LocalDateTime end = java.time.LocalDateTime.now().plusDays(1);
+        
+        // Act - 只提供结束日期，开始日期为null
+        List<Scroll> results = repository.findByUploadDateBetween(null, end);
+        
+        // Assert - 应该返回空列表（因为start为null）
+        assertTrue(results.isEmpty());
+    }
 }
 

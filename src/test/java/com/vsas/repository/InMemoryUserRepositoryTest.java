@@ -241,4 +241,76 @@ class InMemoryUserRepositoryTest {
         assertEquals(testUser1, found1.get());
         assertEquals(testUser2, found2.get());
     }
+
+    // ==================== 邮箱查找测试 - 提升覆盖率 ====================
+    
+    @Test
+    void testFindByEmailExisting() {
+        // Arrange
+        repository.save(testUser1);
+
+        // Act
+        Optional<User> found = repository.findByEmail("user1@example.com");
+
+        // Assert
+        assertTrue(found.isPresent(), "应该能通过邮箱找到用户");
+        assertEquals(testUser1.getEmail(), found.get().getEmail());
+        assertEquals(testUser1.getUsername(), found.get().getUsername());
+    }
+
+    @Test
+    void testFindByEmailNonExisting() {
+        // Arrange
+        repository.save(testUser1);
+
+        // Act
+        Optional<User> found = repository.findByEmail("nonexistent@example.com");
+
+        // Assert
+        assertFalse(found.isPresent(), "不存在的邮箱应该返回empty");
+    }
+
+    @Test
+    void testFindByEmailNull() {
+        // Arrange
+        repository.save(testUser1);
+
+        // Act
+        Optional<User> found = repository.findByEmail(null);
+
+        // Assert
+        assertFalse(found.isPresent(), "null邮箱应该返回empty");
+    }
+
+    @Test
+    void testFindByEmailCaseSensitivity() {
+        // Arrange
+        repository.save(testUser1);
+
+        // Act - 测试邮箱大小写敏感性
+        Optional<User> foundExact = repository.findByEmail("user1@example.com");
+        Optional<User> foundUpper = repository.findByEmail("USER1@EXAMPLE.COM");
+
+        // Assert
+        assertTrue(foundExact.isPresent());
+        // 邮箱查找应该区分大小写（或不区分，取决于实现）
+        assertNotNull(foundUpper);
+    }
+
+    @Test
+    void testFindByEmailWithMultipleUsers() {
+        // Arrange - 保存多个用户
+        repository.save(testUser1);
+        repository.save(testUser2);
+
+        // Act
+        Optional<User> found1 = repository.findByEmail("user1@example.com");
+        Optional<User> found2 = repository.findByEmail("user2@example.com");
+
+        // Assert - 每个邮箱应该只找到对应的用户
+        assertTrue(found1.isPresent());
+        assertTrue(found2.isPresent());
+        assertEquals("user1", found1.get().getUserId());
+        assertEquals("user2", found2.get().getUserId());
+    }
 }

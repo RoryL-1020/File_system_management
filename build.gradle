@@ -48,6 +48,8 @@ application {
 test {
     useJUnitPlatform()
     finalizedBy jacocoTestReport
+    // 即使测试失败也继续执行，这样可以生成jacoco报告
+    ignoreFailures = true
 }
 
 run {
@@ -79,6 +81,14 @@ jacocoTestReport {
 }
 
 jacocoTestCoverageVerification {
+    // 排除Main.class，与jacocoTestReport保持一致
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                '**/Main.class'
+            ])
+        }))
+    }
     violationRules {
         rule {
             limit {

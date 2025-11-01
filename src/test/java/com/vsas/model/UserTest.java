@@ -188,4 +188,52 @@ class UserTest {
         assertNotNull(defaultUser.getCreatedAt());
         assertNotNull(defaultUser.getUpdatedAt());
     }
+
+    @Test
+    void testUserAvatarMethods() {
+        // 测试头像相关方法
+        assertFalse(user.hasAvatar());
+        
+        user.setAvatarPath("data/avatars/test.png");
+        assertTrue(user.hasAvatar());
+        assertEquals("data/avatars/test.png", user.getAvatarPath());
+        
+        LocalDateTime avatarTime = LocalDateTime.now();
+        user.setAvatarUpdatedAt(avatarTime);
+        assertEquals(avatarTime, user.getAvatarUpdatedAt());
+        
+        user.setAvatarPath(null);
+        assertFalse(user.hasAvatar());
+    }
+
+    @Test
+    void testUserAvatarWithBlankPath() {
+        user.setAvatarPath("  ");
+        assertFalse(user.hasAvatar(), "空白路径不应该算有头像");
+    }
+
+    @Test
+    void testUserTypeTransitions() {
+        // 测试用户类型的各种转换
+        user.setUserType(User.UserType.GUEST);
+        assertTrue(user.isGuest());
+        assertFalse(user.isAdmin());
+        
+        user.setUserType(User.UserType.REGULAR);
+        assertFalse(user.isGuest());
+        assertFalse(user.isAdmin());
+        
+        user.setUserType(User.UserType.ADMIN);
+        assertFalse(user.isGuest());
+        assertTrue(user.isAdmin());
+    }
+
+    @Test
+    void testUserPhoneNumberMethods() {
+        user.setPhoneNumber("+61412345678");
+        assertEquals("+61412345678", user.getPhoneNumber());
+        
+        user.setPhoneNumber("0400000000");
+        assertEquals("0400000000", user.getPhoneNumber());
+    }
 }

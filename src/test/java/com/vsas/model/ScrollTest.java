@@ -127,4 +127,39 @@ class ScrollTest {
         scroll.setUploadedAt(uploadTime);
         assertEquals(uploadTime, scroll.getUploadedAt());
     }
+
+    @Test
+    void testScrollMimeTypeSetter() {
+        scroll.setMimeType("text/plain");
+        assertEquals("text/plain", scroll.getMimeType());
+        
+        scroll.setMimeType("application/pdf");
+        assertEquals("application/pdf", scroll.getMimeType());
+        
+        scroll.setMimeType(null);
+        assertNull(scroll.getMimeType());
+    }
+
+    @Test
+    void testScrollFileSizeVariations() {
+        scroll.setFileSize(0L);
+        assertEquals(0L, scroll.getFileSize());
+        
+        scroll.setFileSize(1024L);
+        assertEquals(1024L, scroll.getFileSize());
+        
+        scroll.setFileSize(1024 * 1024 * 10L);  // 10MB
+        assertEquals(1024 * 1024 * 10L, scroll.getFileSize());
+    }
+
+    @Test
+    void testScrollDatesComparison() {
+        LocalDateTime uploadDate = LocalDateTime.of(2025, 1, 1, 10, 0);
+        LocalDateTime modifyDate = LocalDateTime.of(2025, 1, 2, 15, 30);
+        
+        scroll.setUploadDate(uploadDate);
+        scroll.setLastModified(modifyDate);
+        
+        assertTrue(scroll.getLastModified().isAfter(scroll.getUploadDate()));
+    }
 }

@@ -26,17 +26,17 @@ class PasswordUtilsTest {
 
     @Test
     void testPasswordStrength() {
-        // Strong passwords
+        // 强密码 - 符合所有要求：首字母大写+包含小写和数字+末尾特殊字符
         assertTrue(PasswordUtils.isPasswordStrong("StrongPass123!"));
-        assertTrue(PasswordUtils.isPasswordStrong("MyP@ssw0rd"));
+        assertTrue(PasswordUtils.isPasswordStrong("MyPassword1@"));  // 修正：末尾必须是特殊字符
         
-        // Weak passwords
-        assertFalse(PasswordUtils.isPasswordStrong("password"));
-        assertFalse(PasswordUtils.isPasswordStrong("12345678"));
-        assertFalse(PasswordUtils.isPasswordStrong("Password"));
-        assertFalse(PasswordUtils.isPasswordStrong("Pass123"));
-        assertFalse(PasswordUtils.isPasswordStrong("short"));
-        assertFalse(PasswordUtils.isPasswordStrong(null));
+        // 弱密码 - 各种不符合要求的情况
+        assertFalse(PasswordUtils.isPasswordStrong("password"));  // 没有大写字母开头
+        assertFalse(PasswordUtils.isPasswordStrong("12345678"));  // 没有字母
+        assertFalse(PasswordUtils.isPasswordStrong("Password"));  // 没有数字和特殊字符
+        assertFalse(PasswordUtils.isPasswordStrong("Pass123"));   // 太短且没有特殊字符
+        assertFalse(PasswordUtils.isPasswordStrong("short"));     // 太短
+        assertFalse(PasswordUtils.isPasswordStrong(null));        // null值
     }
 
     @Test
@@ -52,16 +52,16 @@ class PasswordUtilsTest {
     
     @Test
     void testPasswordStrengthWithAllRequirements() {
-        // Test minimum length (8 chars) with all requirements
-        assertTrue(PasswordUtils.isPasswordStrong("Aa1!aaaa"));
+        // 测试最小长度（8个字符）且符合所有要求：首字母大写+小写字母+数字+末尾特殊字符
+        assertTrue(PasswordUtils.isPasswordStrong("Aa1aaaa!"));  // 修正：末尾必须是特殊字符
         
-        // Test longer password
-        assertTrue(PasswordUtils.isPasswordStrong("VerySecure@Password123"));
+        // 测试更长的密码
+        assertTrue(PasswordUtils.isPasswordStrong("VerySecurePassword123@"));  // 修正：末尾必须是特殊字符
         
-        // Test with different special characters
-        assertTrue(PasswordUtils.isPasswordStrong("Pass#word1"));
-        assertTrue(PasswordUtils.isPasswordStrong("Test$123Abc"));
-        assertTrue(PasswordUtils.isPasswordStrong("MyP@ssw0rd"));
+        // 测试不同的特殊字符
+        assertTrue(PasswordUtils.isPasswordStrong("Password1#"));  // 修正：末尾必须是特殊字符
+        assertTrue(PasswordUtils.isPasswordStrong("TestAbc123$"));  // 修正：末尾必须是特殊字符
+        assertTrue(PasswordUtils.isPasswordStrong("MyPassword0@"));  // 修正：末尾必须是特殊字符
     }
     
     @Test
