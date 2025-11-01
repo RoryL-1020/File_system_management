@@ -1,15 +1,16 @@
 package com.vsas.service;
 
-import com.vsas.model.User;
-import com.vsas.repository.UserRepository;
-import com.vsas.utils.PasswordUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.vsas.model.User;
+import com.vsas.repository.UserRepository;
+import com.vsas.utils.PasswordUtils;
 
 /**
  * Service class for user management operations
@@ -77,6 +78,20 @@ public class UserService {
 
         logger.info("User {} logged in successfully.", username);
         return user;
+    }
+    
+    /**
+     * Check if username exists (helper method for MainController)
+     */
+    public boolean existsByUsername(String username) {
+        return userRepository.existsByUsername(username);
+    }
+    
+    /**
+     * Find user by username (helper method for MainController)
+     */
+    public Optional<User> findByUsername(String username) {
+        return userRepository.findByUsername(username);
     }
 
     // ==================== US-012: Update User Profile - Kaffa ====================
@@ -479,5 +494,43 @@ public class UserService {
         User user = userRepository.findByUserId(userId)
                 .orElse(null);
         return user != null && user.hasAvatar();
+    }
+    
+    /**
+     * Promote a regular user to admin (admin only)
+     */
+    public User promoteToAdmin(String targetUserId, String adminId) {
+        logger.info("Promote to admin called. target: {}, by admin: {}", targetUserId, adminId);
+        
+        if (targetUserId == null || targetUserId.isBlank()) {
+            throw new IllegalArgumentException("Target user ID cannot be empty");
+        }
+        if (adminId == null || adminId.isBlank()) {
+            throw new IllegalArgumentException("Admin ID cannot be empty");
+        }
+        
+        // Verify admin
+        User admin = userRepository.findByUserId(adminId)
+                .orElseThrow(() -> new IllegalArgumentException("Admin not found"));
+        if (!admin.isAdmin()) {
+            throw new IllegalStateException("Only admin can promote users to admin");
+        }
+        
+        // Find target user
+        User targetUser = userRepository.findByUserId(targetUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + targetUserId));
+        
+        // Check if already admin
+        if (targetUser.isAdmin()) {
+            throw new IllegalStateException("User is already an admin");
+        }
+        
+        // Promote to admin
+        targetUser.setUserType(User.UserType.ADMIN);
+        targetUser.setUpdatedAt(java.time.LocalDateTime.now());
+        
+        User updated = userRepository.save(targetUser);
+        logger.info("User {} promoted to admin by {}", targetUserId, adminId);
+        return updated;
     }
 }

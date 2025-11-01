@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import com.vsas.model.Scroll;
 import com.vsas.model.User;
 import com.vsas.repository.InMemoryScrollRepository;
-import com.vsas.repository.InMemoryUserRepository;
 import com.vsas.repository.ScrollRepository;
 import com.vsas.repository.UserRepository;
 import com.vsas.service.ScrollService;
@@ -29,8 +28,8 @@ public class MainController {
     public MainController() {
         this.consoleView = new ConsoleView();
 
-        // 初始化UserService - 用内存存储（不用数据库）
-        UserRepository userRepo = new InMemoryUserRepository();
+        // 初始化UserService - 用JSON文件存储（带hash密码）
+        UserRepository userRepo = new com.vsas.repository.JsonUserRepository();
         this.userService = new UserService(userRepo);
         
         // 初始化ScrollService - Sprint 2新加的
@@ -52,24 +51,36 @@ public class MainController {
     private void createTestAccounts() {
         try {
             // 测试账户1 - 有2个scrolls
-            User user1 = userService.register(
-                "testuser1", 
-                "Password123!",  // 密码符合要求：大写+小写+数字+特殊符号
-                "testuser1@vsas.com", 
-                "0412345678", 
-                "Test User One", 
-                "test-user-1"
-            );
+            User user1;
+            if (!userService.existsByUsername("testuser1")) {
+                user1 = userService.register(
+                    "testuser1", 
+                    "Password123!",  // 密码符合要求：首字母大写+末尾特殊符号
+                    "testuser1@vsas.com", 
+                    "0412345678", 
+                    "Test User One", 
+                    "test-user-1"
+                );
+            } else {
+                user1 = userService.findByUsername("testuser1").orElseThrow();
+                logger.info("Test user1 already exists, skipping registration");
+            }
             
             // 测试账户2 - 有1个scroll，用来测试用户隔离
-            User user2 = userService.register(
-                "testuser2", 
-                "SecurePass456#",  // 另一个符合要求的密码
-                "testuser2@vsas.com", 
-                "0498765432", 
-                "Test User Two", 
-                "test-user-2"
-            );
+            User user2;
+            if (!userService.existsByUsername("testuser2")) {
+                user2 = userService.register(
+                    "testuser2", 
+                    "Securepass456!",  // 符合要求：首字母大写+末尾特殊符号
+                    "testuser2@vsas.com", 
+                    "0498765432", 
+                    "Test User Two", 
+                    "test-user-2"
+                );
+            } else {
+                user2 = userService.findByUsername("testuser2").orElseThrow();
+                logger.info("Test user2 already exists, skipping registration");
+            }
             
             // 给user1创建一些scrolls，方便测试编辑和删除功能
             createTestScrollsWithData(user1, user2);
@@ -88,14 +99,20 @@ public class MainController {
             }
             
             // 创建一个Admin测试账户
-            User admin = userService.createAdminUser(
-                "admin",
-                "Admin123!",
-                "admin@vsas.com",
-                "0400000000",
-                "System Administrator",
-                "admin-001"
-            );
+            User admin;
+            if (!userService.existsByUsername("admin")) {
+                admin = userService.createAdminUser(
+                    "admin",
+                    "Admin123!",
+                    "admin@vsas.com",
+                    "0400000000",
+                    "System Administrator",
+                    "admin-001"
+                );
+            } else {
+                admin = userService.findByUsername("admin").orElseThrow();
+                logger.info("Admin account already exists, skipping creation");
+            }
 
             logger.info("Test accounts and scrolls created successfully");
             // 在控制台显示测试账户信息，方便测试的时候直接看到
@@ -162,10 +179,22 @@ public class MainController {
 
     public void start() {
         logger.info("MainController starting...");
-        System.out.println("Welcome to Virtual Scroll Access System (VSAS)");
+        consoleView.showWelcomeMessage();
 
         boolean running = true;
         while (running) {
+            // Check if user is logged in or in guest mode
+            User currentUser = consoleView.getCurrentUser();
+            if (currentUser != null) {
+                // User is logged in or in guest mode, use ConsoleView's menu system
+                consoleView.display();
+                // If display() returns, user logged out or exited guest mode, reset state and continue with guest menu
+                consoleView.setCurrentUser(null);
+                consoleView.resetDisplay(); // Reset for next session
+                continue;
+            }
+            
+            // Show guest menu
             showMainMenu();
             System.out.print("Enter your choice: ");
             
@@ -219,8 +248,8 @@ public class MainController {
             consoleView.setCurrentUser(user);  // 设置当前用户，这样后面才知道是谁登录的
             consoleView.showMessage("Login successful! Welcome, " + user.getFullName());
             
-            // 进入主应用界面（ConsoleView的display方法）
-            consoleView.display();
+            // MainController.start() will detect logged-in user and call consoleView.display()
+            // which will show admin menu if user is admin
         } catch (Exception e) {
             consoleView.showError("Login failed: " + e.getMessage());
         }
@@ -283,16 +312,12 @@ public class MainController {
     private void handleGuest() {
         System.out.println("\n=== Browse as Guest ===");
         User guest = new User();  // 创建一个临时的guest用户
+        guest.setUserType(User.UserType.GUEST);
         guest.setFullName("Guest User");
         consoleView.setCurrentUser(guest);
-        consoleView.showMessage("You are now browsing as Guest. Limited access mode.");
-        // 进入主应用界面（但权限受限）
-        try {
-            consoleView.display();
-        } catch (Exception e) {
-            // 如果有异常（比如测试环境），记录一下
-            logger.warn("Display loop ended: {}", e.getMessage());
-        }
+        consoleView.showMessage("You are now browsing as Guest. Access is restricted - read-only mode.");
+        // MainController.start() will detect guest user and call consoleView.display()
+        // which will show the Guest Mode Menu
     }
 
 }

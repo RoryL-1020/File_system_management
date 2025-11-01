@@ -40,17 +40,23 @@ public class ConsoleView implements MainView {
 
     @Override
     public void display() {
-        showWelcomeMessage();
+        // Don't show welcome message here, it's already shown by MainController
+        resetDisplay(); // Reset running flag when starting display
         while (running) {
-            if (currentUser == null || currentUser.isGuest()) {
-                showGuestMenu();
+            if (currentUser == null) {
+                // User logged out, exit display loop to return to MainController
+                stopDisplay();
+                break;
+            } else if (currentUser.isGuest()) {
+                // User is in guest mode, show guest-only menu
+                showGuestModeMenu();
             } else {
                 showMainMenu();
             }
         }
     }
 
-    private void showWelcomeMessage() {
+    public void showWelcomeMessage() {
         System.out.println("================================================");
         System.out.println("    Virtual Scroll Access System (VSAS)");
         System.out.println("         Welcome to the Library of Agility");
@@ -68,6 +74,13 @@ public class ConsoleView implements MainView {
     @Override
     public void showRegistrationView() {
         System.out.println("\n=== Register ===");
+        System.out.println("Password requirements:");
+        System.out.println("- At least 8 characters");
+        System.out.println("- Must start with uppercase letter (A-Z)");
+        System.out.println("- Must contain lowercase letters (a-z)");
+        System.out.println("- Must contain at least one digit (0-9)");
+        System.out.println("- Must end with special character (!@#$%^&*)");
+        System.out.println();
 
         // username
         String username;
@@ -124,7 +137,11 @@ public class ConsoleView implements MainView {
 
     @Override
     public void showMainMenu() {
-        if (currentUser != null && currentUser.isAdmin()) {
+        if (currentUser == null) {
+            return; // User logged out, let display() loop handle guest menu
+        }
+        
+        if (currentUser.isAdmin()) {
             showAdminMenu();
             return;
         }
@@ -145,24 +162,36 @@ public class ConsoleView implements MainView {
 
     private void showGuestMenu() {
         System.out.println("\n=== VSAS Main Menu ===");
-        if (currentUser != null) {
-            System.out.println("Status: Guest User");
-        }
         System.out.println("1. Login");
         System.out.println("2. Register");
         System.out.println("3. Browse as Guest");
-        System.out.println("4. View Scrolls (Guest)");
-        System.out.println("5. Exit");
+        System.out.println("4. Exit");
         System.out.print("Select option: ");
 
         String choice = scanner.nextLine();
         handleGuestMenuChoice(choice);
     }
+    
+    /**
+     * Show Guest Mode Menu - read-only mode with limited access
+     */
+    private void showGuestModeMenu() {
+        System.out.println("\n=== Guest Menu ===");
+        System.out.println("Access Restricted - Read-Only Mode");
+        System.out.println("1. Guest View Scrolls");
+        System.out.println("2. Preview Scrolls");
+        System.out.println("3. Exit Guest Mode");
+        System.out.print("Select option: ");
+
+        String choice = scanner.nextLine().trim();
+        handleGuestModeMenuChoice(choice);
+    }
 
     private void handleGuestMenuChoice(String choice) {
         switch (choice) {
             case "1":
-                showLoginView();
+                // Use interactive login for runtime; keep showLoginView() as placeholder for tests
+                guestLoginInteractive();
                 break;
             case "2":
                 showRegistrationView();
@@ -171,17 +200,51 @@ public class ConsoleView implements MainView {
                 browseAsGuest();
                 break;
             case "4":
-                if (currentUser != null && currentUser.isGuest()) {
-                    viewScrollsAsGuest();
-                } else {
-                    showMessage("Please browse as guest first!");
-                }
-                break;
-            case "5":
                 exitApplication();
                 break;
             default:
                 showError("Invalid option. Please try again.");
+        }
+    }
+    
+    /**
+     * Handle Guest Mode Menu choices
+     */
+    private void handleGuestModeMenuChoice(String choice) {
+        switch (choice) {
+            case "1":
+                viewScrollsAsGuest();
+                break;
+            case "2":
+                previewScrollsAsGuest();
+                break;
+            case "3":
+                // Exit guest mode
+                currentUser = null;
+                showMessage("Exited guest mode.");
+                stopDisplay(); // Exit display loop to return to MainController
+                break;
+            default:
+                showError("Invalid option. Please try again.");
+        }
+    }
+
+    // Interactive login flow used from Guest menu
+    private void guestLoginInteractive() {
+        if (userService == null) {
+            showError("User service not available.");
+            return;
+        }
+        System.out.println("\n=== Login ===");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        String password = InputUtils.readPassword(scanner, "Password: ");
+        try {
+            User user = userService.login(username, password);
+            setCurrentUser(user);
+            showMessage("Login successful! Welcome, " + user.getFullName());
+        } catch (Exception e) {
+            showError("Login failed: " + e.getMessage());
         }
     }
 
@@ -201,7 +264,7 @@ public class ConsoleView implements MainView {
                 break;
             case "5":
                 logout();
-                break;
+                return; // Return immediately after logout to let display() loop show guest menu
             case "6":
                 exitApplication();
                 break;
@@ -212,17 +275,22 @@ public class ConsoleView implements MainView {
 
     // ==================== Admin Menu ====================
     private void showAdminMenu() {
+        if (currentUser == null || !currentUser.isAdmin()) {
+            return; // User logged out or no longer admin, let display() loop handle guest menu
+        }
+        
         System.out.println("\n=== Admin Menu ===");
         System.out.println("Admin: " + currentUser.getFullName() + " [" + currentUser.getUserType() + "]");
         System.out.println("1. View All Users");
         System.out.println("2. Add User");
         System.out.println("3. Delete User");
         System.out.println("4. Create Admin Account");
-        System.out.println("5. View Scroll Statistics");
-        System.out.println("6. View Scrolls");
-        System.out.println("7. My Profile");
-        System.out.println("8. Logout");
-        System.out.println("9. Exit");
+        System.out.println("5. Promote User to Admin");
+        System.out.println("6. View Scroll Statistics");
+        System.out.println("7. View Scrolls");
+        System.out.println("8. My Profile");
+        System.out.println("9. Logout");
+        System.out.println("10. Exit");
         System.out.print("Select option: ");
 
         String choice = scanner.nextLine().trim();
@@ -240,18 +308,21 @@ public class ConsoleView implements MainView {
                 createAdminAccount();
                 break;
             case "5":
-                viewScrollStatistics();
+                promoteUserToAdmin();
                 break;
             case "6":
-                viewScrolls();
+                viewScrollStatistics();
                 break;
             case "7":
-                myProfile();
+                viewScrolls();
                 break;
             case "8":
-                logout();
+                myProfile();
                 break;
             case "9":
+                logout();
+                return; // Return immediately after logout to let display() loop show guest menu
+            case "10":
                 exitApplication();
                 break;
             default:
@@ -296,10 +367,10 @@ public class ConsoleView implements MainView {
         System.out.println("\n=== Add User (Admin) ===");
         System.out.println("Password requirements:");
         System.out.println("- At least 8 characters");
-        System.out.println("- Must contain uppercase letter (A-Z)");
-        System.out.println("- Must contain lowercase letter (a-z)");
-        System.out.println("- Must contain digit (0-9)");
-        System.out.println("- Must contain special character (!@#$%^&* etc.)");
+        System.out.println("- Must start with uppercase letter (A-Z)");
+        System.out.println("- Must contain lowercase letters (a-z)");
+        System.out.println("- Must contain at least one digit (0-9)");
+        System.out.println("- Must end with special character (!@#$%^&*)");
         System.out.println();
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
@@ -343,7 +414,6 @@ public class ConsoleView implements MainView {
         System.out.print("Enter target userId (or username): ");
         String input = scanner.nextLine().trim();
 
-        String targetUserId = input;
         try {
             // If input is not a known userId, try resolve by username
             java.util.Optional<User> byId = userService.getAllUsersForAdmin(currentUser.getUserId()).stream()
@@ -353,7 +423,7 @@ public class ConsoleView implements MainView {
                 showError("User not found.");
                 return;
             }
-            targetUserId = byId.get().getUserId();
+            String targetUserId = byId.get().getUserId();
 
             if (currentUser.getUserId().equals(targetUserId)) {
                 showError("Admin cannot delete themselves.");
@@ -372,6 +442,45 @@ public class ConsoleView implements MainView {
         }
     }
 
+    private void promoteUserToAdmin() {
+        if (userService == null || currentUser == null) {
+            showError("User service not available.");
+            return;
+        }
+        System.out.println("\n=== Promote User to Admin ===");
+        System.out.print("Enter target userId (or username): ");
+        String input = scanner.nextLine().trim();
+        
+        try {
+            // Try to resolve by username if input is not a known userId
+            java.util.Optional<User> byId = userService.getAllUsersForAdmin(currentUser.getUserId()).stream()
+                    .filter(u -> input.equals(u.getUserId()) || input.equals(u.getUsername()))
+                    .findFirst();
+            if (byId.isEmpty()) {
+                showError("User not found.");
+                return;
+            }
+            String targetUserId = byId.get().getUserId();
+            
+            if (byId.get().isAdmin()) {
+                showError("User is already an admin.");
+                return;
+            }
+            
+            System.out.print("Are you sure you want to promote this user to admin? (yes/no): ");
+            String confirm = scanner.nextLine().trim();
+            if (!"yes".equalsIgnoreCase(confirm)) {
+                showMessage("Promotion cancelled.");
+                return;
+            }
+            
+            userService.promoteToAdmin(targetUserId, currentUser.getUserId());
+            showMessage("User promoted to admin successfully.");
+        } catch (Exception e) {
+            showError("Failed to promote user: " + e.getMessage());
+        }
+    }
+    
     private void createAdminAccount() {
         if (userService == null || currentUser == null) {
             showError("User service not available.");
@@ -380,10 +489,10 @@ public class ConsoleView implements MainView {
         System.out.println("\n=== Create Admin Account ===");
         System.out.println("Password requirements:");
         System.out.println("- At least 8 characters");
-        System.out.println("- Must contain uppercase letter (A-Z)");
-        System.out.println("- Must contain lowercase letter (a-z)");
-        System.out.println("- Must contain digit (0-9)");
-        System.out.println("- Must contain special character (!@#$%^&* etc.)");
+        System.out.println("- Must start with uppercase letter (A-Z)");
+        System.out.println("- Must contain lowercase letters (a-z)");
+        System.out.println("- Must contain at least one digit (0-9)");
+        System.out.println("- Must end with special character (!@#$%^&*)");
         System.out.println();
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
@@ -462,8 +571,54 @@ public class ConsoleView implements MainView {
 
     private void browseAsGuest() {
         currentUser = new User();
+        currentUser.setUserType(User.UserType.GUEST);
         currentUser.setFullName("Guest User");
-        showMessage("You are now browsing as a guest. You can view scrolls but cannot upload or download.");
+        showMessage("You are now browsing as a guest. Access is restricted - read-only mode.");
+        // After setting guest user, MainController will detect it and call display()
+        // which will show the Guest Mode Menu
+    }
+    
+    /**
+     * Preview scrolls as guest (direct preview without viewing list)
+     */
+    private void previewScrollsAsGuest() {
+        if (scrollService == null) {
+            showError("Scroll service not available.");
+            return;
+        }
+        
+        List<Scroll> scrolls = scrollService.getAllScrolls();
+        
+        if (scrolls.isEmpty()) {
+            System.out.println("No scrolls available to preview.");
+            System.out.println("\nPress Enter to return...");
+            scanner.nextLine();
+            return;
+        }
+        
+        System.out.println("\n=== Preview Scrolls (Guest Mode) ===");
+        System.out.println("Available scrolls:");
+        for (int i = 0; i < scrolls.size(); i++) {
+            Scroll s = scrolls.get(i);
+            System.out.println((i + 1) + ". " + s.getScrollName() + " (ID: " + s.getScrollId() + ")");
+        }
+        
+        System.out.print("\nEnter scroll number to preview (or 0 to return): ");
+        String input = scanner.nextLine().trim();
+        
+        try {
+            int choice = Integer.parseInt(input);
+            if (choice == 0) {
+                return;
+            }
+            if (choice > 0 && choice <= scrolls.size()) {
+                previewFromList(scrolls, true);
+            } else {
+                showError("Invalid scroll number.");
+            }
+        } catch (NumberFormatException e) {
+            showError("Please enter a valid number.");
+        }
     }
 
     // ========== Guest: View Scrolls ==========
@@ -1080,6 +1235,23 @@ public class ConsoleView implements MainView {
     private void logout() {
         currentUser = null;
         showMessage("You have been logged out successfully.");
+        // Exit display() loop to return to MainController's guest menu
+        // Note: running is not set to false, only currentUser is nulled
+        // This allows display() to exit its loop when it checks currentUser
+    }
+    
+    /**
+     * Stop the display loop (used when user logs out)
+     */
+    public void stopDisplay() {
+        this.running = false;
+    }
+    
+    /**
+     * Reset display loop state (used when starting a new display session)
+     */
+    public void resetDisplay() {
+        this.running = true;
     }
 
     private void exitApplication() {
