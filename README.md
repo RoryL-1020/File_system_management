@@ -1,7 +1,5 @@
 # Virtual Scroll Access System (VSAS)
 
-## SOFT2412/COMP9412 Assignment 2 - Team T29-07
-
 ### Team Members & Roles
 : Kaffa, Product Owner
 : Rory, Scrum Master
