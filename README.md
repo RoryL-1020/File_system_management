@@ -1,9 +1,5 @@
 # Virtual Scroll Access System (VSAS)
 
-### Team Members & Roles
-: Kaffa, Product Owner
-: Rory, Scrum Master
-:Leon, Developer
 
 ### Project Description
 Virtual Scroll Access System (VSAS) is a digital repository system that allows users to access, upload, and download digital scrolls (binary files). The system includes user management, scroll management, and search capabilities.
